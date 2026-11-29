@@ -18,7 +18,7 @@ $(BINDIR):
 atomo: src/launcher.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/atomo
 
-quark: quark/src/quarkgtk.c quarkgtk/src/quark_formato.c | $(BINDIR)
+quark: quark/src/quarkgtk.c quark/src/quark_formato.c | $(BINDIR)
 	$(CC) $(CFLAGS) $^ -o $(BINDIR)/quark $(GTK4) $(GSV)
 
 neutron: neutron/src/neutrontui.c | $(BINDIR)

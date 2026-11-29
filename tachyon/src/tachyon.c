@@ -34,7 +34,7 @@ void leer_gateway()
     else
     {
         char linea[256];
-        char buffer[4096] = "";
+        
         while (fgets(linea, sizeof(linea), f) != NULL)
         {
             char interfaz[32], destino[16], gateway_hex[16];
@@ -67,7 +67,7 @@ void leer_ip()
     else
     {
         char linea[256];
-        char buffer[4096] = "";
+        
         int ya_impresa = 0;
         while (fgets(linea, sizeof(linea), f) != NULL)
         {
