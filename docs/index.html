@@ -1,43 +1,611 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-seed="violet" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Átomo ⚛️ - Ecosistema de herramientas de sistema</title>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Átomo ⚛️ — Ecosistema de herramientas en C para GNU/Linux</title>
+  <meta name="description" content="Pequeñas partículas, grandes herramientas. Ecosistema modular de utilidades de sistema en C puro para GNU/Linux bajo un Makefile maestro.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>⚛️ Átomo</h1>
-        <p>Pequeñas partículas, grandes herramientas.</p>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+  </div>
+
+  <!-- Floating Expressive Top App Bar -->
+  <div class="top-bar-wrap">
+    <header class="top-bar">
+      <a href="#inicio" class="brand" aria-label="Inicio de Átomo">
+        <span class="brand-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(90 12 12)"/>
+          </svg>
+        </span>
+        <span>Átomo</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#particulas" class="nav-link">Partículas</a>
+        <a href="#filosofia" class="nav-link">Filosofía</a>
+        <a href="#instalacion" class="nav-link">Instalación</a>
+      </nav>
+
+      <div class="top-actions">
+        <div class="seed-picker" role="group" aria-label="Paleta Material You">
+          <button type="button" class="seed-dot" data-seed-choice="violet" aria-label="Tema Cuántico Violeta" aria-pressed="true" title="Cuántico Violeta"></button>
+          <button type="button" class="seed-dot" data-seed-choice="cobalt" aria-label="Tema Electrón Cobalto" aria-pressed="false" title="Electrón Cobalto"></button>
+          <button type="button" class="seed-dot" data-seed-choice="emerald" aria-label="Tema Gluón Esmeralda" aria-pressed="false" title="Gluón Esmeralda"></button>
+          <button type="button" class="seed-dot" data-seed-choice="amber" aria-label="Tema Fotón Ámbar" aria-pressed="false" title="Fotón Ámbar"></button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema">
+          <span class="material-symbols-rounded" id="theme-icon" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
     </header>
+  </div>
 
-    <main>
-        <section class="hero">
-            <h2>Un ecosistema en C puro para GNU/Linux</h2>
-            <p>Editor, terminal, sniffer, benchmark, desensamblador... Todo unificado bajo un solo Makefile.</p>
-            <a href="https://github.com/jucemepe2312/ATOMO" class="btn">Ver en GitHub</a>
-        </section>
+  <main id="inicio">
+    <!-- Expressive Hero Bento -->
+    <section class="hero">
+      <div class="container hero-bento">
+        <div class="hero-main">
+          <span class="hero-eyebrow">
+            <span class="material-symbols-rounded" aria-hidden="true">terminal</span>
+            Ecosistema en C puro · GNU/Linux
+          </span>
 
-        <section class="particulas">
-            <h2>Las partículas</h2>
-            <div class="grid">
-                <div class="card">
-                    <h3>Quark</h3>
-                    <p>Editor de texto ligero con GTK4.</p>
-                </div>
-                <div class="card">
-                    <h3>Neutron</h3>
-                    <p>Grabador de ISOs en TUI.</p>
-                </div>
-                <!-- ... y así con todas -->
+          <h1 class="hero-title">
+            Pequeñas partículas, <span class="accent">grandes herramientas.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Utilidades de sistema ligeras, rápidas y honestas inspiradas en la física de partículas. Desde un editor GTK4 o un buscador recursivo hasta un sniffer de red y un desensamblador x86, todo unificado bajo un Makefile maestro.
+          </p>
+
+          <div class="hero-actions">
+            <a href="https://github.com/jucemepe2312/ATOMO" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              <span class="material-symbols-rounded" aria-hidden="true">code</span>
+              Ver en GitHub
+            </a>
+            <a href="#instalacion" class="btn btn-tonal">
+              <span class="material-symbols-rounded" aria-hidden="true">download</span>
+              Compilar e instalar
+            </a>
+            <a href="#particulas" class="btn btn-outlined">
+              Explorar partículas
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-aside" aria-label="Resumen rápido del ecosistema">
+          <div class="expressive-stat-strip">
+            <div class="stat-pill-card">
+              <span class="stat-value">10</span>
+              <span class="stat-label">Partículas</span>
             </div>
-        </section>
-    </main>
+            <div class="stat-pill-card">
+              <span class="stat-value">1</span>
+              <span class="stat-label">Makefile</span>
+            </div>
+            <div class="stat-pill-card">
+              <span class="stat-value">0</span>
+              <span class="stat-label">Telemetría</span>
+            </div>
+          </div>
 
-    <footer>
-        <p>Hecho con ❤️ y C por <a href="https://github.com/jucemepe2312">jucemepe2312</a>.</p>
+          <div class="terminal-card">
+            <div>
+              <div class="terminal-header">
+                <div class="terminal-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="terminal-tag">bash · ATOMO</span>
+              </div>
+
+              <pre class="terminal-body"><code><span class="t-prompt">$</span> git clone https://github.com/jucemepe2312/ATOMO.git
+<span class="t-prompt">$</span> cd ATOMO &amp;&amp; make
+<span class="t-dim"># Compila las herramientas en bin/</span>
+<span class="t-prompt">$</span> ./bin/atomo
+<span class="t-dim">⚛️ Iniciando launcher TUI de Átomo...</span></code></pre>
+            </div>
+
+            <div class="terminal-footer">
+              <span>Listo para compilar con GCC o Clang</span>
+              <button type="button" class="copy-mini-btn" data-copy="git clone https://github.com/jucemepe2312/ATOMO.git && cd ATOMO && make">
+                <span class="material-symbols-rounded" style="font-size:16px" aria-hidden="true">content_copy</span>
+                Copiar
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Particles Section -->
+    <section class="section" id="particulas">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">
+              <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">hub</span>
+              Una herramienta, una partícula
+            </span>
+            <h2 class="section-title">El ecosistema completo</h2>
+            <p class="section-desc">
+              Cada componente vive de forma independiente, cumple una tarea concreta y comparte el mismo sistema de compilación e instalación global.
+            </p>
+          </div>
+
+          <div class="chip-bar" role="tablist" aria-label="Filtrar partículas por categoría">
+            <button type="button" class="filter-chip is-active" data-filter="all" role="tab" aria-selected="true">Todas</button>
+            <button type="button" class="filter-chip" data-filter="sistema" role="tab" aria-selected="false">Sistema y Rendimiento</button>
+            <button type="button" class="filter-chip" data-filter="desarrollo" role="tab" aria-selected="false">Desarrollo</button>
+            <button type="button" class="filter-chip" data-filter="redes" role="tab" aria-selected="false">Redes</button>
+            <button type="button" class="filter-chip" data-filter="seguridad" role="tab" aria-selected="false">Seguridad y Disco</button>
+          </div>
+        </div>
+
+        <div class="particles-grid" id="particles-grid">
+          <!-- Átomo -->
+          <article class="particle-card is-featured" data-category="sistema">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-pill">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(90 12 12)"/>
+                  </svg>
+                </div>
+                <span class="category-badge">Launcher · TUI</span>
+              </div>
+              <h3 class="particle-name">Átomo</h3>
+              <p class="particle-desc">
+                El centro de todo. Una interfaz TUI desde la que accedes y ejecutas de forma unificada el resto de las herramientas del ecosistema.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">src/launcher.c</span>
+                <span class="tag-chip">TUI</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make atomo" aria-label="Copiar comando make atomo">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make atomo
+              </button>
+            </div>
+          </article>
+
+          <!-- Quark -->
+          <article class="particle-card is-featured" data-category="desarrollo">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-clover">
+                  <span class="material-symbols-rounded" aria-hidden="true">edit_note</span>
+                </div>
+                <span class="category-badge">Desarrollo · GUI</span>
+              </div>
+              <h3 class="particle-name">Quark</h3>
+              <p class="particle-desc">
+                Editor de texto ligero basado en GTK4 y GtkSourceView 5, pensado para programar y editar archivos con comodidad y sin sobrecarga.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">GTK4</span>
+                <span class="tag-chip">GtkSourceView 5</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make quark" aria-label="Copiar comando make quark">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make quark
+              </button>
+            </div>
+          </article>
+
+          <!-- Electron -->
+          <article class="particle-card" data-category="desarrollo">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-squircle">
+                  <span class="material-symbols-rounded" aria-hidden="true">manage_search</span>
+                </div>
+                <span class="category-badge">Búsqueda</span>
+              </div>
+              <h3 class="particle-name">Electron</h3>
+              <p class="particle-desc">
+                Buscador recursivo de texto inspirado en <code>grep</code>. Encuentra coincidencias rápidamente en todo un árbol de carpetas.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">CLI</span>
+                <span class="tag-chip">Recursivo</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make electron" aria-label="Copiar comando make electron">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make electron
+              </button>
+            </div>
+          </article>
+
+          <!-- Gluon -->
+          <article class="particle-card" data-category="seguridad">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-arch">
+                  <span class="material-symbols-rounded" aria-hidden="true">verified_user</span>
+                </div>
+                <span class="category-badge">Seguridad</span>
+              </div>
+              <h3 class="particle-name">Gluon</h3>
+              <p class="particle-desc">
+                Verifica la integridad de tus archivos calculando y comprobando hashes SHA-256 con OpenSSL para detectar cualquier alteración.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">SHA-256</span>
+                <span class="tag-chip">OpenSSL</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make gluon" aria-label="Copiar comando make gluon">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make gluon
+              </button>
+            </div>
+          </article>
+
+          <!-- Muon -->
+          <article class="particle-card" data-category="desarrollo">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-gem">
+                  <span class="material-symbols-rounded" aria-hidden="true">memory</span>
+                </div>
+                <span class="category-badge">Desarrollo</span>
+              </div>
+              <h3 class="particle-name">Muon</h3>
+              <p class="particle-desc">
+                Desensamblador x86 para analizar instrucciones de código máquina y observar exactamente qué ocurre debajo del capó.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">x86</span>
+                <span class="tag-chip">Bajo nivel</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make muon" aria-label="Copiar comando make muon">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make muon
+              </button>
+            </div>
+          </article>
+
+          <!-- Neutrino -->
+          <article class="particle-card" data-category="redes">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-pill">
+                  <span class="material-symbols-rounded" aria-hidden="true">radar</span>
+                </div>
+                <span class="category-badge">Redes</span>
+              </div>
+              <h3 class="particle-name">Neutrino</h3>
+              <p class="particle-desc">
+                Sniffer de red diseñado para capturar y analizar paquetes de forma básica y directa desde tu terminal Linux.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">Paquetes</span>
+                <span class="tag-chip">Capacidades</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make neutrino" aria-label="Copiar comando make neutrino">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make neutrino
+              </button>
+            </div>
+          </article>
+
+          <!-- Neutron -->
+          <article class="particle-card" data-category="seguridad">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-clover">
+                  <span class="material-symbols-rounded" aria-hidden="true">album</span>
+                </div>
+                <span class="category-badge">Almacenamiento</span>
+              </div>
+              <h3 class="particle-name">Neutron</h3>
+              <p class="particle-desc">
+                Grabador de imágenes ISO en TUI construido con ncurses para escribir en dispositivos de almacenamiento extraíbles.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">TUI · ncurses</span>
+                <span class="tag-chip">ISO</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make neutron" aria-label="Copiar comando make neutron">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make neutron
+              </button>
+            </div>
+          </article>
+
+          <!-- Photon -->
+          <article class="particle-card" data-category="sistema">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-squircle">
+                  <span class="material-symbols-rounded" aria-hidden="true">speed</span>
+                </div>
+                <span class="category-badge">Rendimiento</span>
+              </div>
+              <h3 class="particle-name">Photon</h3>
+              <p class="particle-desc">
+                Benchmark ligero para medir la velocidad real de tu procesador y el rendimiento de lectura/escritura de tu disco.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">CPU</span>
+                <span class="tag-chip">Disco</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make photon" aria-label="Copiar comando make photon">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make photon
+              </button>
+            </div>
+          </article>
+
+          <!-- Tachyon -->
+          <article class="particle-card" data-category="redes">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-arch">
+                  <span class="material-symbols-rounded" aria-hidden="true">monitoring</span>
+                </div>
+                <span class="category-badge">Redes</span>
+              </div>
+              <h3 class="particle-name">Tachyon</h3>
+              <p class="particle-desc">
+                Monitor de tráfico de red en tiempo real que consulta las interfaces y estadísticas del sistema sin dependencias pesadas.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">Tiempo real</span>
+                <span class="tag-chip">/proc · /sys</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make tachyon" aria-label="Copiar comando make tachyon">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make tachyon
+              </button>
+            </div>
+          </article>
+
+          <!-- Graviton -->
+          <article class="particle-card" data-category="sistema">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-gem">
+                  <span class="material-symbols-rounded" aria-hidden="true">settings_suggest</span>
+                </div>
+                <span class="category-badge">Sistema</span>
+              </div>
+              <h3 class="particle-name">Graviton</h3>
+              <p class="particle-desc">
+                El ayudante discreto del launcher. Vive dentro de <code>src/</code> junto a Átomo para coordinar tareas internas del entorno.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">src/graviton.c</span>
+                <span class="tag-chip">Core</span>
+              </div>
+              <span class="tag-chip">Integrado en src/</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Philosophy & Architecture Bento -->
+    <section class="section" id="filosofia">
+      <div class="container bento-two">
+        <div class="bento-panel">
+          <span class="section-kicker">
+            <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">architecture</span>
+            Filosofía de desarrollo
+          </span>
+          <h2 class="section-title">Control real sin frameworks innecesarios</h2>
+          <p class="section-desc">
+            Cinco decisiones técnicas guían cada línea de código del repositorio.
+          </p>
+
+          <div class="pillars-list">
+            <div class="pillar-item">
+              <div class="pillar-icon">
+                <span class="material-symbols-rounded" aria-hidden="true">bolt</span>
+              </div>
+              <div>
+                <h3>C como lenguaje principal</h3>
+                <p>Rendimiento predecible, control total de la memoria y conexión directa con el sistema operativo.</p>
+              </div>
+            </div>
+
+            <div class="pillar-item">
+              <div class="pillar-icon">
+                <span class="material-symbols-rounded" aria-hidden="true">developer_board</span>
+              </div>
+              <div>
+                <h3>Bajo nivel y llamadas POSIX</h3>
+                <p>Uso directo de <code>read()</code>, <code>write()</code>, <code>fork()</code>, <code>exec()</code>, <code>pipe()</code>, <code>/proc</code> y <code>/sys</code>.</p>
+              </div>
+            </div>
+
+            <div class="pillar-item">
+              <div class="pillar-icon">
+                <span class="material-symbols-rounded" aria-hidden="true">widgets</span>
+              </div>
+              <div>
+                <h3>Modularidad limpia</h3>
+                <p>Cada herramienta puede compilarse, ejecutarse y mantenerse de forma independiente.</p>
+              </div>
+            </div>
+
+            <div class="pillar-item">
+              <div class="pillar-icon">
+                <span class="material-symbols-rounded" aria-hidden="true">lock</span>
+              </div>
+              <div>
+                <h3>Ligereza y privacidad local</h3>
+                <p>Sin cuentas, sin nube ni telemetría. Todo ocurre localmente en tu máquina Linux.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-panel">
+          <span class="section-kicker">
+            <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">folder_open</span>
+            Estructura del proyecto
+          </span>
+          <h2 class="section-title">Organización clara</h2>
+
+          <pre class="tree-box"><code>ATOMO/
+├── bin/        # Binarios compilados
+├── src/        # Átomo y Graviton
+├── electron/   # Buscador recursivo de texto
+├── gluon/      # Verificador SHA-256
+├── muon/       # Desensamblador x86
+├── neutrino/   # Sniffer de red
+├── neutron/    # Grabador de imágenes ISO
+├── photon/     # Benchmark de CPU y disco
+├── quark/      # Editor de texto GTK4
+├── tachyon/    # Monitor de tráfico de red
+├── docs/       # Sitio web en GitHub Pages
+├── install.sh  # Instalador global
+└── Makefile    # Sistema de compilación</code></pre>
+
+          <div class="security-callout">
+            <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+            <div>
+              <h3>Seguridad y permisos</h3>
+              <p>
+                <strong>Neutrino</strong>, <strong>Neutron</strong> y <strong>Tachyon</strong> interactúan con captura de red o escritura directa en discos. Ejecútalos solo con los permisos estrictamente necesarios y verifica el dispositivo antes de grabar una ISO.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation & Compilation -->
+    <section class="section" id="instalacion">
+      <div class="container">
+        <div class="install-card">
+          <span class="section-kicker">
+            <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">build</span>
+            Requisitos y compilación
+          </span>
+          <h2 class="section-title">De cero a binario en dos pasos</h2>
+          <p class="section-desc">
+            Necesitas Linux, GCC o Clang, GNU Make, <code>pkg-config</code>, GTK4, GtkSourceView 5, OpenSSL y ncurses.
+          </p>
+
+          <div class="install-grid">
+            <div class="step-box">
+              <div class="step-header">
+                <span class="step-num">
+                  <span class="step-badge">1</span>
+                  Instala dependencias
+                </span>
+
+                <div class="segmented-tabs" role="tablist" aria-label="Distribución Linux">
+                  <button type="button" class="seg-tab is-active" data-distro="arch" role="tab" aria-selected="true">Arch / Manjaro</button>
+                  <button type="button" class="seg-tab" data-distro="debian" role="tab" aria-selected="false">Debian / Ubuntu</button>
+                </div>
+              </div>
+
+              <div class="tab-panel" data-distro-panel="arch">
+                <div class="code-block-wrap">
+                  <button type="button" class="code-copy-float" data-copy="sudo pacman -S base-devel gtk4 gtksourceview5 openssl ncurses pkgconf">Copiar</button>
+                  <pre><code>sudo pacman -S base-devel gtk4 gtksourceview5 openssl ncurses pkgconf</code></pre>
+                </div>
+              </div>
+
+              <div class="tab-panel" data-distro-panel="debian" hidden>
+                <div class="code-block-wrap">
+                  <button type="button" class="code-copy-float" data-copy="sudo apt update && sudo apt install build-essential make pkg-config libgtk-4-dev libgtksourceview-5-dev libssl-dev libncurses-dev">Copiar</button>
+                  <pre><code>sudo apt update
+sudo apt install \
+  build-essential make pkg-config \
+  libgtk-4-dev libgtksourceview-5-dev \
+  libssl-dev libncurses-dev</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="step-box">
+              <div class="step-header">
+                <span class="step-num">
+                  <span class="step-badge">2</span>
+                  Compila e instala en /usr/local/bin
+                </span>
+              </div>
+
+              <div class="code-block-wrap">
+                <button type="button" class="code-copy-float" data-copy="git clone https://github.com/jucemepe2312/ATOMO.git && cd ATOMO && make && chmod +x install.sh && sudo ./install.sh">Copiar</button>
+                <pre><code>git clone https://github.com/jucemepe2312/ATOMO.git
+cd ATOMO
+make
+chmod +x install.sh
+sudo ./install.sh</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer-wrap">
+    <footer class="container site-footer">
+      <div class="footer-brand">
+        <strong>⚛️ Átomo — Pequeñas partículas, grandes herramientas.</strong>
+        <span>Hecho con cariño y mucho C por <a href="https://github.com/jucemepe2312" target="_blank" rel="noopener noreferrer">jucemepe2312</a>. Consulta cada archivo <code>LICENSE</code> por subproyecto.</span>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/jucemepe2312/ATOMO" target="_blank" rel="noopener noreferrer" class="footer-pill">
+          <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">code</span>
+          Repositorio
+        </a>
+        <a href="https://github.com/jucemepe2312/ATOMO/issues" target="_blank" rel="noopener noreferrer" class="footer-pill">
+          <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">bug_report</span>
+          Issues &amp; PRs
+        </a>
+      </div>
     </footer>
+  </div>
+
+  <!-- M3 Snackbar -->
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite">
+    <span class="material-symbols-rounded" style="font-size:18px" aria-hidden="true">check_circle</span>
+    <span id="snackbar-text">Comando copiado al portapapeles</span>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 </html>
