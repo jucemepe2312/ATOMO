@@ -20,7 +20,53 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdint.h>
-unsigned long long num_operaciones;
+#include <string.h>
+#include <stdlib.h>
+
+
+static double segundos(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+void medir_memoria()
+{
+    const size_t n = 1u << 24;
+    int* a = malloc(n * sizeof(*a));
+    if (!a)
+    {
+        return;
+    }
+
+    for (size_t i = 0; i < n; i++)
+    {
+        a[i] = (int) i;
+    }
+
+    volatile long long suma = 0;
+    const int repeticiones = 5;
+
+    for (int r = 0; r < repeticiones; r++)
+    {
+        double inicio = segundos();
+
+        for (size_t i = 0; i < n; i++)
+        {
+            suma += a[i];
+        } // Acceso secuencial
+
+        double fin = segundos();
+        printf("Tiempo por acceso: %.2f ns\n",
+               (fin - inicio) * 1e9 / n);
+    }
+
+    printf("Suma: %lld\n", suma);
+    free(a);
+
+}
+
 void medir_disco()
 {
     struct timespec inicio, fin;
@@ -51,7 +97,7 @@ void medir_disco()
     close(fd);
     unlink("test.bin");
 
-    double tiempo = (fin.tv_sec - inicio.tv_sec) + (fin.tv_nsec - inicio.tv_nsec) / 1e9;
+    double tiempo = (fin.tv_sec - inicio.tv_sec) +(fin.tv_nsec - inicio.tv_nsec) / 1e9;
     printf("Tiempo: %.4f segundos\n", tiempo);
     printf("Velocidad: %.2f MB/s\n", 500.0 / tiempo);
 }
@@ -69,16 +115,18 @@ int medir_cpu(unsigned long long num_operaciones)
     }
 
     clock_gettime(CLOCK_MONOTONIC, &fin);
-    double tiempo = (fin.tv_sec - inicio.tv_sec) + (fin.tv_nsec - inicio.tv_nsec) / 1e9;
+    double tiempo = (fin.tv_sec - inicio.tv_sec) +(fin.tv_nsec - inicio.tv_nsec) / 1e9;
     printf("Tiempo: %.6f segundos\n", tiempo);
     printf("%llu\n", resultado);
+    printf("operaciones por segundo: %.2f\n", num_operaciones / tiempo);
     return 0;
 }
 
 int main(void)
 {
+    unsigned long long num_operaciones;
     printf("Bienvenido a Photon Benchmark\n");
-    printf("elige que quieres hacer\n 1. medir cpu\n 2. medir disco\n");
+    printf("elige que quieres hacer\n 1. medir cpu\n 2. medir disco\n 3. medir velocidad de memoria\n");
     int opcion;
     scanf("%d", &opcion);
     if (opcion == 1)
@@ -99,6 +147,10 @@ int main(void)
     else if (opcion == 2)
     {
         medir_disco();
+    }
+    else if (opcion == 3)
+    {
+        medir_memoria();
     }
     else
     {
