@@ -1,0 +1,47 @@
+/*
+ * expressive-violet.css - Variante Material You Expressive Violet (Oscuro).
+ * Semilla cromática violeta intensa (#7C4DFF) con acentos cálidos.
+ */
+
+@define-color md_sys_color_primary                 #D0BCFF;
+@define-color md_sys_color_on_primary              #381E72;
+@define-color md_sys_color_primary_container       #4F378B;
+@define-color md_sys_color_on_primary_container    #EADDFF;
+
+@define-color md_sys_color_secondary               #CCC2DC;
+@define-color md_sys_color_on_secondary            #332D41;
+@define-color md_sys_color_secondary_container     #4A4458;
+@define-color md_sys_color_on_secondary_container  #E8DEF8;
+
+@define-color md_sys_color_tertiary                #EFB8C8;
+@define-color md_sys_color_on_tertiary             #492532;
+@define-color md_sys_color_tertiary_container      #633B48;
+@define-color md_sys_color_on_tertiary_container   #FFD8E4;
+
+@define-color md_sys_color_error                   #F2B8B5;
+@define-color md_sys_color_on_error                #601410;
+@define-color md_sys_color_error_container         #8C1D18;
+@define-color md_sys_color_on_error_container      #F9DEDC;
+
+@define-color md_sys_color_surface                 #141218;
+@define-color md_sys_color_surface_dim             #141218;
+@define-color md_sys_color_surface_bright          #3B383E;
+@define-color md_sys_color_surface_container_lowest  #0F0D13;
+@define-color md_sys_color_surface_container_low     #1D1B20;
+@define-color md_sys_color_surface_container         #211F26;
+@define-color md_sys_color_surface_container_high    #2B2930;
+@define-color md_sys_color_surface_container_highest #36343B;
+
+@define-color md_sys_color_on_surface              #E6E0E9;
+@define-color md_sys_color_on_surface_variant      #CAC4D0;
+@define-color md_sys_color_outline                 #938F99;
+@define-color md_sys_color_outline_variant         #49454F;
+
+@define-color quark_bg       @md_sys_color_surface;
+@define-color quark_panel    @md_sys_color_surface_container_low;
+@define-color quark_header   @md_sys_color_surface_container;
+@define-color quark_border   @md_sys_color_outline_variant;
+@define-color quark_text     @md_sys_color_on_surface;
+@define-color quark_dim      @md_sys_color_on_surface_variant;
+@define-color quark_accent   @md_sys_color_primary;
+@define-color quark_danger   @md_sys_color_error;

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="expressive-mint" name="Expressive Mint" version="1.0">
+  <author>Quark</author>
+  <description>Esquema claro Material You Expressive Mint para GtkSourceView 5</description>
+
+  <color name="bg"        value="#FFFFFF"/>
+  <color name="panel"     value="#EFF5F0"/>
+  <color name="texto"     value="#171D1A"/>
+  <color name="tenue"     value="#3F4944"/>
+  <color name="acento"    value="#006C51"/>
+  <color name="peligro"   value="#BA1A1A"/>
+
+  <color name="morado"    value="#6B4E9B"/>
+  <color name="cian"      value="#006684"/>
+  <color name="celeste"   value="#3F6374"/>
+  <color name="verde"     value="#006C51"/>
+  <color name="naranja"   value="#9E4A00"/>
+  <color name="amarillo"  value="#7A5900"/>
+
+  <color name="linea"        value="#E9EFEA"/>
+  <color name="seleccion"    value="#CEE9DA"/>
+  <color name="sel-inactiva" value="#DDE4DF"/>
+  <color name="par-ok"       value="#84F8CC"/>
+  <color name="par-mal"      value="#FFDAD6"/>
+  <color name="busqueda"     value="#F6E2A0"/>
+
+  <style name="text"                  foreground="texto" background="bg"/>
+  <style name="selection"             foreground="texto" background="seleccion"/>
+  <style name="selection-unfocused"   foreground="texto" background="sel-inactiva"/>
+  <style name="cursor"                foreground="acento"/>
+  <style name="secondary-cursor"      foreground="tenue"/>
+  <style name="current-line"          background="linea"/>
+  <style name="line-numbers"          foreground="tenue" background="panel"/>
+  <style name="current-line-number"   foreground="acento" background="panel" bold="true"/>
+  <style name="draw-spaces"           foreground="#BFC9C2"/>
+  <style name="background-pattern"    background="panel"/>
+  <style name="right-margin"          foreground="#BFC9C2" background="panel"/>
+  <style name="search-match"          background="busqueda"/>
+
+  <style name="bracket-match"         foreground="texto" background="par-ok" bold="true"/>
+  <style name="bracket-mismatch"      foreground="peligro" background="par-mal" underline="single"/>
+
+  <style name="def:comment"             foreground="tenue" italic="true"/>
+  <style name="def:shebang"             foreground="tenue" italic="true" bold="true"/>
+  <style name="def:doc-comment-element" foreground="tenue" italic="true" bold="true"/>
+  <style name="def:keyword"             foreground="morado" bold="true"/>
+  <style name="def:statement"           foreground="morado"/>
+  <style name="def:type"                foreground="cian"/>
+  <style name="def:function"            foreground="acento"/>
+  <style name="def:builtin"             foreground="celeste"/>
+  <style name="def:identifier"          foreground="texto"/>
+  <style name="def:operator"            foreground="celeste"/>
+  <style name="def:preprocessor"        foreground="amarillo"/>
+  <style name="def:include"             foreground="amarillo"/>
+  <style name="def:string"              foreground="verde"/>
+  <style name="def:character"           foreground="verde"/>
+  <style name="def:special-char"        foreground="cian"/>
+  <style name="def:constant"            foreground="naranja"/>
+  <style name="def:special-constant"    foreground="naranja" bold="true"/>
+  <style name="def:boolean"             foreground="naranja" bold="true"/>
+  <style name="def:number"              foreground="naranja"/>
+  <style name="def:decimal"             foreground="naranja"/>
+  <style name="def:base-n-integer"      foreground="naranja"/>
+  <style name="def:floating-point"      foreground="naranja"/>
+  <style name="def:complex"             foreground="naranja"/>
+  <style name="def:note"                foreground="cian" bold="true"/>
+  <style name="def:warning"             foreground="amarillo" underline="single"/>
+  <style name="def:error"               foreground="peligro" underline="error"/>
+  <style name="def:underlined"          underline="single"/>
+</style-scheme>

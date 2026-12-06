@@ -1,0 +1,170 @@
+/*
+ * quark-tokens.css - Sistema de tokens Material You Expressive para GTK4 (4.10+).
+ *
+ * Define:
+ *  - Paleta de respaldo (sobrescrita por theme_manager en tiempo real)
+ *  - Jerarquía tipográfica Material 3 (headline, title, body, label)
+ *  - Escala de radios de esquina (12px, 16px, 28px, pill 9999px)
+ *  - Elevación tonal (surface -> surface-container-lowest/low/high/highest)
+ *  - Densidad en grid de 4px/8px (.m3-density-compact / comfortable / expressive)
+ */
+
+/* --- Tokens de color por defecto (respaldo seguro) --- */
+@define-color md_sys_color_primary                 #B8C4FF;
+@define-color md_sys_color_on_primary              #1F2C61;
+@define-color md_sys_color_primary_container       #374379;
+@define-color md_sys_color_on_primary_container    #DCE1FF;
+@define-color md_sys_color_secondary               #C2C5DD;
+@define-color md_sys_color_on_secondary            #2B3042;
+@define-color md_sys_color_secondary_container     #424659;
+@define-color md_sys_color_on_secondary_container  #DEE1F9;
+@define-color md_sys_color_tertiary                #E4BADA;
+@define-color md_sys_color_on_tertiary             #432740;
+@define-color md_sys_color_tertiary_container      #5B3D57;
+@define-color md_sys_color_on_tertiary_container   #FFD7F5;
+@define-color md_sys_color_error                   #FFB4AB;
+@define-color md_sys_color_on_error                #690005;
+@define-color md_sys_color_error_container         #93000A;
+@define-color md_sys_color_on_error_container      #FFDAD6;
+@define-color md_sys_color_surface                 #121318;
+@define-color md_sys_color_surface_dim             #121318;
+@define-color md_sys_color_surface_bright          #38393F;
+@define-color md_sys_color_surface_container_lowest  #0D0E13;
+@define-color md_sys_color_surface_container_low     #1A1B21;
+@define-color md_sys_color_surface_container         #1E1F25;
+@define-color md_sys_color_surface_container_high    #292A2F;
+@define-color md_sys_color_surface_container_highest #34343A;
+@define-color md_sys_color_on_surface              #E3E1E9;
+@define-color md_sys_color_on_surface_variant      #C6C5D0;
+@define-color md_sys_color_outline                 #90909A;
+@define-color md_sys_color_outline_variant         #45464F;
+
+/* Tokens de estado derivados */
+@define-color m3_state_hover   alpha(@md_sys_color_on_surface, 0.08);
+@define-color m3_state_focus   alpha(@md_sys_color_primary, 0.14);
+@define-color m3_state_pressed alpha(@md_sys_color_primary, 0.20);
+
+/* --- Tipografía Material 3 --- */
+.m3-headline-small {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.m3-title-large {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.m3-title-medium {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.m3-title-small {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.m3-body-medium {
+    font-size: 0.92rem;
+    font-weight: 400;
+}
+
+.m3-body-small {
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: @md_sys_color_on_surface_variant;
+}
+
+.m3-label-large {
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.m3-label-small {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+/* --- Elevación tonal y formas (12px / 16px / 28px) --- */
+.m3-surface-low {
+    background-color: @md_sys_color_surface_container_low;
+    border-radius: 16px;
+}
+
+.m3-surface-card {
+    background-color: @md_sys_color_surface_container;
+    border-radius: 16px;
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.65);
+}
+
+.m3-surface-high {
+    background-color: @md_sys_color_surface_container_high;
+    border-radius: 28px;
+}
+
+.m3-pill {
+    border-radius: 9999px;
+}
+
+/* --- Botones Material 3 --- */
+button.m3-filled-btn {
+    background-color: @md_sys_color_primary;
+    color: @md_sys_color_on_primary;
+    border-radius: 9999px;
+    padding: 8px 18px;
+    font-weight: 600;
+    border: none;
+    box-shadow: none;
+    transition: all 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+button.m3-filled-btn:hover {
+    background-color: mix(@md_sys_color_primary, @md_sys_color_on_primary, 0.12);
+}
+
+button.m3-filled-btn:active {
+    background-color: mix(@md_sys_color_primary, @md_sys_color_on_primary, 0.22);
+}
+
+button.m3-tonal-btn {
+    background-color: @md_sys_color_secondary_container;
+    color: @md_sys_color_on_secondary_container;
+    border-radius: 9999px;
+    padding: 6px 14px;
+    font-weight: 600;
+    border: none;
+    box-shadow: none;
+    transition: all 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+button.m3-tonal-btn:hover {
+    background-color: mix(@md_sys_color_secondary_container, @md_sys_color_on_secondary_container, 0.08);
+}
+
+button.m3-tonal-btn:active,
+button.m3-tonal-btn:checked {
+    background-color: @md_sys_color_primary_container;
+    color: @md_sys_color_on_primary_container;
+}
+
+button.m3-outlined-btn {
+    background-color: transparent;
+    color: @md_sys_color_primary;
+    border: 1px solid @md_sys_color_outline;
+    border-radius: 9999px;
+    padding: 6px 14px;
+    font-weight: 600;
+    box-shadow: none;
+    transition: all 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+button.m3-outlined-btn:hover {
+    background-color: alpha(@md_sys_color_primary, 0.10);
+}

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="quark">
+  <enum id="julio.github.quark.ThemeMode">
+    <value nick="auto" value="0"/>
+    <value nick="light" value="1"/>
+    <value nick="dark" value="2"/>
+  </enum>
+
+  <enum id="julio.github.quark.UiDensity">
+    <value nick="compact" value="0"/>
+    <value nick="comfortable" value="1"/>
+    <value nick="expressive" value="2"/>
+  </enum>
+
+  <enum id="julio.github.quark.WrapMode">
+    <value nick="none" value="0"/>
+    <value nick="word" value="1"/>
+    <value nick="char" value="2"/>
+    <value nick="word-char" value="3"/>
+  </enum>
+
+  <schema id="julio.github.quark" path="/julio/github/quark/">
+    <!-- Apariencia -->
+    <key name="theme-mode" enum="julio.github.quark.ThemeMode">
+      <default>'dark'</default>
+      <summary>Modo de color de la interfaz</summary>
+      <description>Selecciona tema claro, oscuro o automático del sistema.</description>
+    </key>
+    <key name="theme-id" type="s">
+      <default>'material-dark'</default>
+      <summary>Tema activo</summary>
+      <description>Identificador del tema integrado o personalizado (~/.config/quark/themes).</description>
+    </key>
+    <key name="use-dynamic-palette" type="b">
+      <default>false</default>
+      <summary>Usar paleta dinámica por color semilla</summary>
+      <description>Genera los tokens Material 3 dinámicamente a partir de seed-color.</description>
+    </key>
+    <key name="seed-color" type="s">
+      <default>'#6750A4'</default>
+      <summary>Color semilla Material You</summary>
+      <description>Color hexadecimal base para generar la paleta dinámica.</description>
+    </key>
+    <key name="ui-density" enum="julio.github.quark.UiDensity">
+      <default>'expressive'</default>
+      <summary>Densidad de la interfaz</summary>
+      <description>Ajusta márgenes y espaciados basados en la cuadrícula de 4px/8px.</description>
+    </key>
+    <key name="editor-font" type="s">
+      <default>'JetBrains Mono 11'</default>
+      <summary>Fuente del editor</summary>
+      <description>Familia y tamaño Pango de la fuente del editor de código.</description>
+    </key>
+
+    <!-- Editor -->
+    <key name="tab-width" type="i">
+      <range min="2" max="16"/>
+      <default>4</default>
+      <summary>Tamaño de tabulación</summary>
+    </key>
+    <key name="insert-spaces" type="b">
+      <default>true</default>
+      <summary>Insertar espacios en lugar de tabuladores</summary>
+    </key>
+    <key name="show-line-numbers" type="b">
+      <default>true</default>
+      <summary>Mostrar números de línea</summary>
+    </key>
+    <key name="highlight-current-line" type="b">
+      <default>true</default>
+      <summary>Resaltar línea actual</summary>
+    </key>
+    <key name="wrap-mode" enum="julio.github.quark.WrapMode">
+      <default>'word-char'</default>
+      <summary>Ajuste de línea</summary>
+    </key>
+    <key name="auto-close-pairs" type="b">
+      <default>true</default>
+      <summary>Autocierre de paréntesis y comillas</summary>
+    </key>
+    <key name="autocomplete-enabled" type="b">
+      <default>true</default>
+      <summary>Autocompletado de código</summary>
+    </key>
+    <key name="format-engine" type="s">
+      <default>'auto'</default>
+      <summary>Motor de formateo por defecto</summary>
+      <description>auto, internal o clang-format.</description>
+    </key>
+    <key name="formatters-by-lang" type="a{ss}">
+      <default>{'c': 'internal', 'cpp': 'clang-format', 'python': 'ruff format', 'javascript': 'prettier'}</default>
+      <summary>Formateador por lenguaje</summary>
+      <description>Mapa lenguaje -> motor o comando formateador.</description>
+    </key>
+
+    <!-- Temas de código GtkSourceView -->
+    <key name="sync-source-scheme" type="b">
+      <default>true</default>
+      <summary>Sincronizar esquema del editor con el tema UI</summary>
+    </key>
+    <key name="source-scheme-id" type="s">
+      <default>'quark-dark'</default>
+      <summary>Esquema GtkSourceView manual</summary>
+    </key>
+
+    <!-- Terminal Fermion -->
+    <key name="terminal-shell" type="s">
+      <default>'/bin/sh'</default>
+      <summary>Shell por defecto de Fermion</summary>
+    </key>
+    <key name="terminal-font" type="s">
+      <default>'JetBrains Mono 10'</default>
+      <summary>Fuente de la terminal Fermion</summary>
+    </key>
+    <key name="terminal-opacity" type="d">
+      <range min="0.5" max="1.0"/>
+      <default>1.0</default>
+      <summary>Opacidad del fondo de la terminal</summary>
+    </key>
+    <key name="terminal-theme" type="s">
+      <default>'sync'</default>
+      <summary>Tema de colores de la terminal</summary>
+      <description>sync, material-dark, material-light, expressive-violet o expressive-mint.</description>
+    </key>
+
+    <!-- Atajos -->
+    <key name="keybindings" type="a{ss}">
+      <default>{'win.nuevo': '&lt;Control&gt;n', 'win.abrir': '&lt;Control&gt;o', 'win.abrir-carpeta': '&lt;Control&gt;&lt;Shift&gt;o', 'win.guardar': '&lt;Control&gt;s', 'win.guardar-como': '&lt;Control&gt;&lt;Shift&gt;s', 'win.formatear': '&lt;Control&gt;&lt;Shift&gt;i', 'win.cerrar-pestana': '&lt;Control&gt;w', 'win.sidebar': '&lt;Control&gt;b', 'win.terminal': '&lt;Control&gt;j', 'win.toggle-theme': '&lt;Control&gt;&lt;Shift&gt;d', 'win.preferences': '&lt;Control&gt;comma'}</default>
+      <summary>Atajos de teclado personalizados</summary>
+    </key>
+
+    <!-- Avanzado -->
+    <key name="plugins-path" type="s">
+      <default>''</default>
+      <summary>Ruta de plugins</summary>
+    </key>
+    <key name="enable-logs" type="b">
+      <default>false</default>
+      <summary>Habilitar registro detallado de depuración</summary>
+    </key>
+    <key name="sidebar-visible" type="b">
+      <default>true</default>
+      <summary>Mostrar panel lateral al iniciar</summary>
+    </key>
+  </schema>
+</schemalist>

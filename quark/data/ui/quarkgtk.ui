@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- Menú de preferencias (botón de la barra de título) -->
+  <!-- Menú principal (botón de la barra de título) -->
   <menu id="menu_preferencias">
     <section>
       <item>
         <attribute name="label">Autocierre de paréntesis y comillas</attribute>
         <attribute name="action">win.autocierre</attribute>
+      </item>
+      <item>
+        <attribute name="label">Formatear código C/C++</attribute>
+        <attribute name="action">win.formatear</attribute>
+      </item>
+      <item>
+        <attribute name="label">Ejecutar en directorio del archivo</attribute>
+        <attribute name="action">win.terminal-file-dir</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label">Preferencias…</attribute>
+        <attribute name="action">win.preferences</attribute>
       </item>
     </section>
   </menu>
@@ -56,20 +70,20 @@
 
   <object class="GtkApplicationWindow" id="win">
     <property name="title">Quark</property>
-    <property name="default-width">1000</property>
-    <property name="default-height">650</property>
+    <property name="default-width">1120</property>
+    <property name="default-height">700</property>
     <style>
       <class name="quark-window"/>
     </style>
 
-    <!-- Barra de título -->
+    <!-- Barra de título Material You Expressive -->
     <property name="titlebar">
       <object class="GtkHeaderBar" id="header">
         <child type="start">
           <object class="GtkToggleButton" id="btn_sidebar">
             <property name="icon-name">sidebar-show-symbolic</property>
             <property name="action-name">win.sidebar</property>
-            <property name="tooltip-text">Barra lateral (Ctrl+B)</property>
+            <property name="tooltip-text">Barra lateral (Ctrl+B / F9)</property>
           </object>
         </child>
         <child type="start">
@@ -86,18 +100,33 @@
             <property name="tooltip-text">Abrir archivos (Ctrl+O)</property>
           </object>
         </child>
+        <child type="start">
+          <object class="GtkToggleButton" id="btn_terminal">
+            <property name="icon-name">utilities-terminal-symbolic</property>
+            <property name="action-name">win.terminal</property>
+            <property name="tooltip-text">Terminal Fermion (Ctrl+J / F12)</property>
+          </object>
+        </child>
+
         <child type="end">
           <object class="GtkMenuButton" id="btn_menu">
             <property name="icon-name">open-menu-symbolic</property>
             <property name="menu-model">menu_preferencias</property>
-            <property name="tooltip-text">Preferencias</property>
+            <property name="tooltip-text">Menú de Quark</property>
+          </object>
+        </child>
+        <child type="end">
+          <object class="GtkButton" id="btn_prefs">
+            <property name="icon-name">preferences-system-symbolic</property>
+            <property name="action-name">win.preferences</property>
+            <property name="tooltip-text">Preferencias (Ctrl+,)</property>
           </object>
         </child>
         <child type="end">
           <object class="GtkToggleButton" id="btn_tema">
             <property name="icon-name">weather-clear-night-symbolic</property>
             <property name="action-name">win.toggle-theme</property>
-            <property name="tooltip-text">Tema oscuro (Ctrl+Mayús+D)</property>
+            <property name="tooltip-text">Alternar tema claro/oscuro (Ctrl+Mayús+D)</property>
           </object>
         </child>
         <child type="end">
@@ -105,6 +134,9 @@
             <property name="icon-name">document-save-symbolic</property>
             <property name="action-name">win.guardar</property>
             <property name="tooltip-text">Guardar (Ctrl+S)</property>
+            <style>
+              <class name="quark-primary-action"/>
+            </style>
           </object>
         </child>
         <child type="end">
@@ -118,7 +150,7 @@
           <object class="GtkButton" id="btn_formatear">
             <property name="icon-name">format-indent-more-symbolic</property>
             <property name="action-name">win.formatear</property>
-            <property name="tooltip-text">Formatear código C (Ctrl+Mayús+I)</property>
+            <property name="tooltip-text">Formatear código C/C++ (Ctrl+Mayús+I)</property>
           </object>
         </child>
       </object>
@@ -135,7 +167,7 @@
         <property name="start-child">
           <object class="GtkBox" id="panel_izquierdo">
             <property name="orientation">vertical</property>
-            <property name="width-request">180</property>
+            <property name="width-request">190</property>
             <style>
               <class name="quark-sidebar"/>
             </style>
@@ -180,8 +212,7 @@
           </object>
         </property>
 
-        <!-- Zona de edición: editor arriba, Fermion abajo, barra de estado
-             SIEMPRE debajo del paned (fuera de él) -->
+        <!-- Zona de edición: editor arriba, Fermion abajo, barra de estado debajo -->
         <property name="end-child">
           <object class="GtkBox" id="box_editor">
             <property name="orientation">vertical</property>
@@ -203,126 +234,15 @@
                     <property name="vexpand">TRUE</property>
                     <property name="scrollable">TRUE</property>
                     <property name="show-border">FALSE</property>
-                  </object>
-                </property>
-
-                <!-- Abajo: terminal Fermion (oculta por defecto) -->
-                <property name="end-child">
-                  <object class="GtkBox" id="fermion_panel">
-                    <property name="orientation">vertical</property>
-                    <property name="visible">FALSE</property>
                     <style>
-                      <class name="fermion"/>
+                      <class name="quark-editor-nb"/>
                     </style>
-
-                    <child>
-                      <object class="GtkBox">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">8</property>
-                        <style>
-                          <class name="fermion-cabecera"/>
-                        </style>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="label">FERMION</property>
-                            <style>
-                              <class name="fermion-titulo"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="fermion_lbl_cwd">
-                            <property name="hexpand">TRUE</property>
-                            <property name="xalign">0</property>
-                            <property name="ellipsize">start</property>
-                            <style>
-                              <class name="fermion-cwd"/>
-                              <class name="monospace"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkButton" id="fermion_btn_limpiar">
-                            <property name="icon-name">edit-clear-all-symbolic</property>
-                            <property name="focus-on-click">FALSE</property>
-                            <property name="tooltip-text">Limpiar (Ctrl+L)</property>
-                            <style>
-                              <class name="flat"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkButton" id="fermion_btn_cerrar">
-                            <property name="icon-name">window-close-symbolic</property>
-                            <property name="action-name">win.terminal</property>
-                            <property name="focus-on-click">FALSE</property>
-                            <property name="tooltip-text">Ocultar (Ctrl+J / F12)</property>
-                            <style>
-                              <class name="flat"/>
-                            </style>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <child>
-                      <object class="GtkScrolledWindow">
-                        <property name="vexpand">TRUE</property>
-                        <property name="hscrollbar-policy">never</property>
-                        <property name="min-content-height">100</property>
-                        <child>
-                          <object class="GtkTextView" id="fermion_salida">
-                            <property name="editable">FALSE</property>
-                            <property name="cursor-visible">FALSE</property>
-                            <property name="monospace">TRUE</property>
-                            <property name="wrap-mode">word-char</property>
-                            <property name="left-margin">10</property>
-                            <property name="right-margin">10</property>
-                            <property name="top-margin">6</property>
-                            <property name="bottom-margin">6</property>
-                            <style>
-                              <class name="fermion-salida"/>
-                            </style>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <child>
-                      <object class="GtkBox">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">8</property>
-                        <style>
-                          <class name="fermion-fila-entrada"/>
-                        </style>
-                        <child>
-                          <object class="GtkLabel" id="fermion_prompt">
-                            <property name="ellipsize">middle</property>
-                            <property name="max-width-chars">24</property>
-                            <style>
-                              <class name="fermion-prompt"/>
-                              <class name="monospace"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkEntry" id="fermion_entrada">
-                            <property name="hexpand">TRUE</property>
-                            <property name="placeholder-text">Escribe una orden y pulsa Enter…</property>
-                            <style>
-                              <class name="fermion-entrada"/>
-                              <class name="monospace"/>
-                            </style>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
                   </object>
                 </property>
               </object>
             </child>
 
-            <!-- Barra de estado: hermana del paned, nunca dentro de él -->
+            <!-- Barra de estado Material You -->
             <child>
               <object class="GtkBox" id="barra_estado">
                 <property name="orientation">horizontal</property>
@@ -339,6 +259,9 @@
                 <child>
                   <object class="GtkLabel" id="lbl_lang">
                     <property name="xalign">1</property>
+                    <style>
+                      <class name="quark-status-chip"/>
+                    </style>
                   </object>
                 </child>
               </object>
@@ -349,30 +272,33 @@
     </child>
   </object>
 
-  <!-- Diálogo para pedir un nombre (crear archivo, crear carpeta, cambiar nombre).
-       Es uno solo y se reutiliza: el código cambia título, etiqueta y botón. -->
+  <!-- Diálogo reutilizable para crear/renombrar archivos y carpetas -->
   <object class="GtkWindow" id="dlg_nombre">
     <property name="title">Crear archivo</property>
     <property name="modal">TRUE</property>
     <property name="resizable">FALSE</property>
     <property name="destroy-with-parent">TRUE</property>
     <property name="hide-on-close">TRUE</property>
-    <property name="default-width">400</property>
+    <property name="default-width">420</property>
     <style>
       <class name="quark-window"/>
+      <class name="quark-dialog-card"/>
     </style>
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
-        <property name="spacing">10</property>
-        <property name="margin-top">18</property>
-        <property name="margin-bottom">18</property>
-        <property name="margin-start">18</property>
-        <property name="margin-end">18</property>
+        <property name="spacing">12</property>
+        <property name="margin-top">20</property>
+        <property name="margin-bottom">20</property>
+        <property name="margin-start">20</property>
+        <property name="margin-end">20</property>
         <child>
           <object class="GtkLabel" id="dlg_nombre_lbl">
             <property name="label">Nombre del archivo:</property>
             <property name="xalign">0</property>
+            <style>
+              <class name="m3-title-medium"/>
+            </style>
           </object>
         </child>
         <child>
@@ -396,17 +322,20 @@
             <property name="orientation">horizontal</property>
             <property name="spacing">8</property>
             <property name="halign">end</property>
-            <property name="margin-top">6</property>
+            <property name="margin-top">8</property>
             <child>
               <object class="GtkButton" id="dlg_nombre_cancelar">
                 <property name="label">Cancelar</property>
+                <style>
+                  <class name="m3-outlined-btn"/>
+                </style>
               </object>
             </child>
             <child>
               <object class="GtkButton" id="dlg_nombre_aceptar">
                 <property name="label">Crear</property>
                 <style>
-                  <class name="suggested-action"/>
+                  <class name="m3-filled-btn"/>
                 </style>
               </object>
             </child>
