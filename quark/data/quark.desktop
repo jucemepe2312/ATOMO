@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Quark
+Comment=Editor de texto ligero con GTK4 y GtkSourceView
+Exec=quark %F
+Icon=accessories-text-editor
+Terminal=false
+Type=Application
+Categories=Development;TextEditor;GTK;
+MimeType=text/plain;
+Keywords=editor;code;text;quark;
+StartupNotify=true
