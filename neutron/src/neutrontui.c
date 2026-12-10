@@ -22,6 +22,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "lector.h"
+#include "gluon.h"
 
 #define MAX_CHARS 256
 #define MAX_ARCHIVOS 100
@@ -196,8 +197,8 @@ int main(void)
     printf("\nAnalizando tabla de particiones de %s...\n", dispositivo);
     if (leer_tabla(dispositivo) != 0)
     {
-        printf("\n⚠️  No se pudo leer una tabla de particiones estándar.\n");
-        printf("Este dispositivo podría tener un formato propietario (como un MP3 chino).\n");
+        printf("\nNo se pudo leer una tabla de particiones estándar.\n");
+        printf("Este dispositivo podría tener un formato propietario.\n");
         printf("Si continúas, se borrarán TODOS los datos de todas formas.\n");
     }
 
@@ -235,7 +236,40 @@ int main(void)
     printf("\nGrabando %s en %s...\n", ruta_iso, dispositivo);
     if (grabar_iso(ruta_iso, dispositivo) == 0)
     {
-        printf(" Grabación completada.\n");
+        char respuesta;
+        printf("quieres comprobar que se instalo correctamente? (s/n)\n");
+        scanf(" %c", &respuesta);
+        if (respuesta == 'n')
+        {
+            printf("ya puedes retirar el dispositivo\n");
+        }
+        else if (respuesta == 's')
+        {
+            printf("Calculando hash de la ISO...\n");
+            unsigned char hash_iso[32];
+            if (sha256_file(ruta_iso, hash_iso) != 0)
+            {
+                printf("Error al leer la ISO.\n");
+                return 1;
+            }
+
+            printf("Calculando hash del USB (esto puede tardar)...\n");
+            unsigned char hash_usb[32];
+            if (sha256_file(dispositivo, hash_usb) != 0)
+            {
+                printf("Error al leer el USB.\n");
+                return 1;
+            }
+
+            if (memcmp(hash_iso, hash_usb, 32) == 0)
+            {
+                printf("Verificación exitosa! La grabación es correcta.\n");
+            }
+            else
+            {
+                printf("Error: la grabación está corrupta. Vuelve a intentarlo.\n");
+            }
+        }
     }
     else
     {

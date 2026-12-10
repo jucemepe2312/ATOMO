@@ -1,41 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  quark-dark.xml - Esquema de colores oscuro de Quark para GtkSourceView 5.
-
-  GtkSourceView pinta el resaltado con GtkTextTag (no con nodos CSS), así que
-  estos colores NO se pueden poner en quark.css. La paleta de abajo repite la
-  de quark-dark.css (@define-color quark_*); si cambias una, cambia la otra.
-
-  Se instala junto a quarkgtk.ui y quark.css; Quark añade esa carpeta a la ruta
-  de búsqueda de esquemas al arrancar (ver esquemas_registrar en quarkgtk.c).
+  quark-dark.xml - Esquema oscuro Material 3 para GtkSourceView 5.
+  Armoniza con material-dark.css (#0D0E13 / #1A1B21 / #B8C4FF / #E3E1E9).
 -->
-<style-scheme id="quark-dark" name="Quark Dark" version="1.0">
+<style-scheme id="quark-dark" name="Quark Dark (Material)" version="1.1">
   <author>Quark</author>
-  <description>Esquema oscuro a juego con la paleta de Quark</description>
+  <description>Esquema oscuro Material 3 con alto contraste y jerarquía tonal</description>
 
-  <!-- Paleta de la interfaz (igual que quark-dark.css) -->
-  <color name="bg"        value="#1e1e1e"/>
-  <color name="panel"     value="#181819"/>
-  <color name="texto"     value="#d4d4d8"/>
-  <color name="tenue"     value="#8e8e98"/>
-  <color name="acento"    value="#7aa2f7"/>
-  <color name="peligro"   value="#f7768e"/>
+  <!-- Superficie e interfaz (alineado con material-dark.css) -->
+  <color name="bg"           value="#0D0E13"/>
+  <color name="panel"        value="#1A1B21"/>
+  <color name="linea"        value="#1E1F25"/>
+  <color name="texto"        value="#E3E1E9"/>
+  <color name="tenue"        value="#8E909E"/>
+  <color name="guia"         value="#34353E"/>
+  <color name="acento"       value="#B8C4FF"/>
+  <color name="peligro"      value="#FFB4AB"/>
 
-  <!-- Colores de sintaxis -->
-  <color name="morado"    value="#bb9af7"/>
-  <color name="cian"      value="#2ac3de"/>
-  <color name="celeste"   value="#89ddff"/>
-  <color name="verde"     value="#9ece6a"/>
-  <color name="naranja"   value="#ff9e64"/>
-  <color name="amarillo"  value="#e0af68"/>
+  <!-- Paleta de sintaxis -->
+  <color name="keyword"      value="#C8A8FF"/>
+  <color name="tipo"         value="#6ED7EB"/>
+  <color name="funcion"      value="#9AB5FF"/>
+  <color name="builtin"      value="#80D8FF"/>
+  <color name="operador"     value="#C6C5D0"/>
+  <color name="preproc"      value="#F0C070"/>
+  <color name="cadena"       value="#9ED582"/>
+  <color name="escape"       value="#7ADCEB"/>
+  <color name="numero"       value="#FFAD78"/>
+  <color name="constante"    value="#F2A4D0"/>
+  <color name="aviso"        value="#F6CC76"/>
 
-  <!-- Mezclas ya calculadas sobre @bg (el formato no admite alfa) -->
-  <color name="linea"       value="#26262a"/>
-  <color name="seleccion"   value="#343e55"/>
-  <color name="sel-inactiva" value="#2c3345"/>
-  <color name="par-ok"      value="#3e4c6a"/>
-  <color name="par-mal"     value="#4a2a33"/>
-  <color name="busqueda"    value="#5a4a1f"/>
+  <!-- Estados de selección y búsqueda -->
+  <color name="seleccion"    value="#374379"/>
+  <color name="sel-inactiva" value="#262C47"/>
+  <color name="par-ok"       value="#465592"/>
+  <color name="par-mal"      value="#6E1A22"/>
+  <color name="busqueda"     value="#5A481E"/>
+  <color name="diff-add"     value="#9ED582"/>
+  <color name="diff-add-bg"  value="#172A1C"/>
+  <color name="diff-del"     value="#FFB4AB"/>
+  <color name="diff-del-bg"  value="#3A151A"/>
 
   <!-- ===== Interfaz del editor ===== -->
   <style name="text"                  foreground="texto" background="bg"/>
@@ -45,48 +49,76 @@
   <style name="secondary-cursor"      foreground="tenue"/>
   <style name="current-line"          background="linea"/>
   <style name="line-numbers"          foreground="tenue" background="panel"/>
-  <style name="current-line-number"   foreground="texto" background="panel" bold="true"/>
-  <style name="draw-spaces"           foreground="#3a3a40"/>
+  <style name="current-line-number"   foreground="acento" background="panel" bold="true"/>
+  <style name="draw-spaces"           foreground="guia"/>
   <style name="background-pattern"    background="panel"/>
-  <style name="right-margin"          foreground="#3a3a40" background="panel"/>
-  <style name="search-match"          background="busqueda"/>
+  <style name="right-margin"          foreground="guia" background="panel"/>
+  <style name="search-match"          foreground="texto" background="busqueda"/>
+  <style name="map-overlay"           background="seleccion"/>
 
-  <!-- Coincidencia de corchetes: el que cierra queda resaltado en azul;
-       si no hay pareja, se marca en rojo con subrayado. -->
-  <style name="bracket-match"         foreground="texto" background="par-ok" bold="true"/>
+  <!-- Coincidencia de corchetes -->
+  <style name="bracket-match"         foreground="#FFFFFF" background="par-ok" bold="true"/>
   <style name="bracket-mismatch"      foreground="peligro" background="par-mal" underline="single"/>
 
-  <!-- ===== Sintaxis (def:* lo heredan C, C++, y casi todos los lenguajes) ===== -->
+  <!-- ===== Comentarios ===== -->
   <style name="def:comment"             foreground="tenue" italic="true"/>
   <style name="def:shebang"             foreground="tenue" italic="true" bold="true"/>
-  <style name="def:doc-comment-element" foreground="tenue" italic="true" bold="true"/>
+  <style name="def:doc-comment-element" foreground="acento" italic="true" bold="true"/>
 
-  <style name="def:keyword"             foreground="morado"/>
-  <style name="def:statement"           foreground="morado"/>
-  <style name="def:type"                foreground="cian"/>
-  <style name="def:function"            foreground="acento"/>
-  <style name="def:builtin"             foreground="acento"/>
+  <!-- ===== Palabras clave, tipos y funciones ===== -->
+  <style name="def:keyword"             foreground="keyword" bold="true"/>
+  <style name="def:statement"           foreground="keyword" bold="true"/>
+  <style name="def:type"                foreground="tipo"/>
+  <style name="def:function"            foreground="funcion"/>
+  <style name="def:builtin"             foreground="builtin"/>
   <style name="def:identifier"          foreground="texto"/>
-  <style name="def:operator"            foreground="celeste"/>
+  <style name="def:operator"            foreground="operador"/>
 
-  <style name="def:preprocessor"        foreground="amarillo"/>
-  <style name="def:include"             foreground="amarillo"/>
+  <!-- ===== Preprocesador y macros ===== -->
+  <style name="def:preprocessor"        foreground="preproc" bold="true"/>
+  <style name="def:include"             foreground="preproc"/>
+  <style name="c:included-file"         foreground="cadena"/>
+  <style name="c:common-defines"        foreground="constante" bold="true"/>
+  <style name="c:storage-class"         foreground="keyword"/>
 
-  <style name="def:string"              foreground="verde"/>
-  <style name="def:character"           foreground="verde"/>
-  <style name="def:special-char"        foreground="celeste"/>
+  <!-- ===== Cadenas y caracteres ===== -->
+  <style name="def:string"              foreground="cadena"/>
+  <style name="def:character"           foreground="cadena"/>
+  <style name="def:special-char"        foreground="escape" bold="true"/>
 
-  <style name="def:constant"            foreground="naranja"/>
-  <style name="def:special-constant"    foreground="naranja" bold="true"/>
-  <style name="def:boolean"             foreground="naranja" bold="true"/>
-  <style name="def:number"              foreground="naranja"/>
-  <style name="def:decimal"             foreground="naranja"/>
-  <style name="def:base-n-integer"      foreground="naranja"/>
-  <style name="def:floating-point"      foreground="naranja"/>
-  <style name="def:complex"             foreground="naranja"/>
+  <!-- ===== Constantes y números ===== -->
+  <style name="def:constant"            foreground="constante"/>
+  <style name="def:special-constant"    foreground="constante" bold="true"/>
+  <style name="def:boolean"             foreground="constante" bold="true"/>
+  <style name="def:number"              foreground="numero"/>
+  <style name="def:decimal"             foreground="numero"/>
+  <style name="def:base-n-integer"      foreground="numero"/>
+  <style name="def:floating-point"      foreground="numero"/>
+  <style name="def:complex"             foreground="numero"/>
 
-  <style name="def:note"                foreground="celeste" bold="true"/>
-  <style name="def:warning"             foreground="amarillo" underline="single"/>
+  <!-- ===== Diagnóstico, enlaces y documentación ===== -->
+  <style name="def:note"                foreground="builtin" bold="true"/>
+  <style name="def:warning"             foreground="aviso" underline="single"/>
   <style name="def:error"               foreground="peligro" underline="error"/>
   <style name="def:underlined"          underline="single"/>
+  <style name="def:net-address"         foreground="acento" underline="single"/>
+  <style name="def:heading"             foreground="acento" bold="true"/>
+  <style name="def:strong-emphasis"     bold="true"/>
+  <style name="def:emphasis"            italic="true"/>
+  <style name="def:inline-code"         foreground="tipo" background="panel"/>
+  <style name="def:preformatted-section" foreground="tipo" background="panel"/>
+  <style name="def:link-text"           foreground="acento"/>
+  <style name="def:link-destination"    foreground="tenue" underline="single"/>
+  <style name="def:list-marker"         foreground="preproc" bold="true"/>
+
+  <!-- ===== XML / CSS / Diff ===== -->
+  <style name="xml:element-name"        foreground="keyword"/>
+  <style name="xml:attribute-name"      foreground="tipo"/>
+  <style name="xml:attribute-value"     foreground="cadena"/>
+  <style name="css:property-name"       foreground="tipo"/>
+  <style name="css:selector-id"         foreground="funcion" bold="true"/>
+  <style name="css:selector-class"      foreground="keyword"/>
+  <style name="diff:added-line"         foreground="diff-add" background="diff-add-bg"/>
+  <style name="diff:removed-line"       foreground="diff-del" background="diff-del-bg"/>
+  <style name="diff:changed-line"       foreground="aviso"/>
 </style-scheme>

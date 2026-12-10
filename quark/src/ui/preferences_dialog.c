@@ -137,27 +137,36 @@ static GtkWidget* make_pref_row(const char* title, const char* subtitle, GtkWidg
     return row;
 }
 
+static void draw_color_swatch(GtkDrawingArea* area, cairo_t* cr, int width, int height, gpointer data)
+{
+    (void) area;
+    const GdkRGBA* rgba = data;
+    double cx = width * 0.5;
+    double cy = height * 0.5;
+    double r = MIN(width, height) * 0.5 - 1.0;
+    if (r <= 0.0) return;
+
+    cairo_arc(cr, cx, cy, r, 0.0, 2.0 * G_PI);
+    gdk_cairo_set_source_rgba(cr, rgba);
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgba(cr, 0.5, 0.5, 0.5, 0.45);
+    cairo_set_line_width(cr, 1.0);
+    cairo_stroke(cr);
+}
+
 static GtkWidget* make_color_swatch(const char* hex, const char* tooltip)
 {
     GtkWidget* sw = gtk_drawing_area_new();
-    gtk_widget_set_size_request(sw, 18, 18);
+    gtk_widget_set_size_request(sw, 16, 16);
     gtk_widget_add_css_class(sw, "quark-swatch");
     if (tooltip != NULL) gtk_widget_set_tooltip_text(sw, tooltip);
 
-    char* css = g_strdup_printf(".quark-swatch { background-color: %s; }", hex);
-    GtkCssProvider* prov = gtk_css_provider_new();
-#if GTK_CHECK_VERSION(4, 12, 0)
-    gtk_css_provider_load_from_string(prov, css);
-#else
-    gtk_css_provider_load_from_data(prov, css, -1);
-#endif
-    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-    gtk_style_context_add_provider(gtk_widget_get_style_context(sw),
-                                   GTK_STYLE_PROVIDER(prov),
-                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 10);
-    G_GNUC_END_IGNORE_DEPRECATIONS
-    g_object_unref(prov);
-    g_free(css);
+    GdkRGBA* rgba = g_new0(GdkRGBA, 1);
+    if (!gdk_rgba_parse(rgba, hex != NULL ? hex : "#808080"))
+    {
+        gdk_rgba_parse(rgba, "#808080");
+    }
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(sw), draw_color_swatch, rgba, g_free);
     return sw;
 }
 
@@ -207,6 +216,8 @@ static void update_palette_preview(QuarkPreferencesDialog* self)
 
 static void on_theme_mode_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     guint sel = gtk_drop_down_get_selected(self->dd_theme_mode);
@@ -240,6 +251,8 @@ static void on_theme_card_clicked(GtkButton* btn, gpointer user_data)
 
 static void on_dynamic_palette_toggled(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     gboolean active = gtk_switch_get_active(self->sw_dynamic_palette);
@@ -250,6 +263,8 @@ static void on_dynamic_palette_toggled(GObject* obj, GParamSpec* pspec, gpointer
 
 static void on_seed_color_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
 
@@ -273,6 +288,8 @@ static void on_seed_color_changed(GObject* obj, GParamSpec* pspec, gpointer user
 
 static void on_density_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     quark_config_set_ui_density(self->cfg, (QuarkUiDensity) gtk_drop_down_get_selected(self->dd_density));
@@ -280,6 +297,8 @@ static void on_density_changed(GObject* obj, GParamSpec* pspec, gpointer user_da
 
 static void on_editor_font_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     PangoFontDescription* desc = gtk_font_dialog_button_get_font_desc(self->btn_editor_font);
@@ -293,6 +312,8 @@ static void on_editor_font_changed(GObject* obj, GParamSpec* pspec, gpointer use
 
 static void on_sync_scheme_toggled(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     gboolean sync = gtk_switch_get_active(self->sw_sync_scheme);
@@ -302,6 +323,8 @@ static void on_sync_scheme_toggled(GObject* obj, GParamSpec* pspec, gpointer use
 
 static void on_source_scheme_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
+    (void) pspec;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     GtkStringObject* str = GTK_STRING_OBJECT(gtk_drop_down_get_selected_item(self->dd_source_scheme));
@@ -313,6 +336,7 @@ static void on_source_scheme_changed(GObject* obj, GParamSpec* pspec, gpointer u
 
 static void on_reload_user_themes(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     QuarkPreferencesDialog* self = user_data;
     quark_theme_manager_reload_themes(self->tm);
     rebuild_theme_cards(self);
@@ -320,6 +344,7 @@ static void on_reload_user_themes(GtkButton* btn, gpointer user_data)
 
 static void on_open_themes_dir(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     char* dir = quark_paths_user_themes_dir();
     GFile* f = g_file_new_for_path(dir);
     GtkFileLauncher* launcher = gtk_file_launcher_new(f);
@@ -478,42 +503,56 @@ static void on_tab_width_changed(GtkSpinButton* sp, gpointer user_data)
 
 static void on_insert_spaces_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_insert_spaces(self->cfg, gtk_switch_get_active(self->sw_insert_spaces));
 }
 
 static void on_line_numbers_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_show_line_numbers(self->cfg, gtk_switch_get_active(self->sw_line_numbers));
 }
 
 static void on_highlight_line_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_highlight_current_line(self->cfg, gtk_switch_get_active(self->sw_highlight_line));
 }
 
 static void on_wrap_changed(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_wrap_mode(self->cfg, (GtkWrapMode) gtk_drop_down_get_selected(self->dd_wrap_mode));
 }
 
 static void on_auto_close_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_auto_close_pairs(self->cfg, gtk_switch_get_active(self->sw_auto_close));
 }
 
 static void on_autocomplete_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_autocomplete_enabled(self->cfg, gtk_switch_get_active(self->sw_autocomplete));
 }
 
 static void on_format_engine_changed(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     static const char* engines[] = { "auto", "internal", "clang-format" };
@@ -631,17 +670,43 @@ static GtkWidget* build_editor_page(QuarkPreferencesDialog* self)
 
 /* ---------- Página Terminal ---------- */
 
-static void on_term_shell_changed(GtkEditable* ed, gpointer user_data)
+static void flush_text_entries(QuarkPreferencesDialog* self)
 {
-    QuarkPreferencesDialog* self = user_data;
-    if (!self->syncing_ui)
+    if (self->syncing_ui) return;
+    if (self->ent_term_shell != NULL)
     {
-        quark_config_set_terminal_shell(self->cfg, gtk_editable_get_text(ed));
+        const char* sh = gtk_editable_get_text(GTK_EDITABLE(self->ent_term_shell));
+        if (sh != NULL && sh[0] != '\0')
+        {
+            quark_config_set_terminal_shell(self->cfg, sh);
+        }
     }
+    if (self->ent_plugins_path != NULL)
+    {
+        const char* pp = gtk_editable_get_text(GTK_EDITABLE(self->ent_plugins_path));
+        if (pp != NULL)
+        {
+            quark_config_set_plugins_path(self->cfg, pp);
+        }
+    }
+}
+
+static void on_term_shell_commit(GtkEntry* ed, gpointer user_data)
+{
+    (void) ed;
+    flush_text_entries(QUARK_PREFERENCES_DIALOG(user_data));
+}
+
+static void on_term_shell_leave(GtkEventControllerFocus* ctl, gpointer user_data)
+{
+    (void) ctl;
+    flush_text_entries(QUARK_PREFERENCES_DIALOG(user_data));
 }
 
 static void on_term_font_changed(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     PangoFontDescription* desc = gtk_font_dialog_button_get_font_desc(self->btn_term_font);
@@ -664,6 +729,8 @@ static void on_term_opacity_changed(GtkRange* r, gpointer user_data)
 
 static void on_term_theme_changed(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (self->syncing_ui) return;
     static const char* tthemes[] = { "sync", "material-dark", "material-light", "expressive-violet", "expressive-mint" };
@@ -685,7 +752,10 @@ static GtkWidget* build_terminal_page(QuarkPreferencesDialog* self)
 
     self->ent_term_shell = GTK_ENTRY(gtk_entry_new());
     gtk_widget_set_size_request(GTK_WIDGET(self->ent_term_shell), 200, -1);
-    g_signal_connect(self->ent_term_shell, "changed", G_CALLBACK(on_term_shell_changed), self);
+    g_signal_connect(self->ent_term_shell, "activate", G_CALLBACK(on_term_shell_commit), self);
+    GtkEventController* sh_focus = gtk_event_controller_focus_new();
+    g_signal_connect(sh_focus, "leave", G_CALLBACK(on_term_shell_leave), self);
+    gtk_widget_add_controller(GTK_WIDGET(self->ent_term_shell), sh_focus);
     gtk_box_append(GTK_BOX(g1), make_pref_row("Shell por defecto", "Ejecutable usado al lanzar comandos (ej. /bin/sh, /bin/bash)", GTK_WIDGET(self->ent_term_shell)));
 
     GtkFontDialog* fdlg = gtk_font_dialog_new();
@@ -771,6 +841,8 @@ static void on_shortcut_btn_clicked(GtkButton* btn, gpointer user_data)
 static gboolean on_dialog_key_capture(GtkEventControllerKey* ctl, guint keyval, guint keycode,
                                       GdkModifierType state, gpointer user_data)
 {
+    (void) ctl;
+    (void) keycode;
     QuarkPreferencesDialog* self = user_data;
     if (self->capturing_btn == NULL)
     {
@@ -820,6 +892,7 @@ static gboolean on_dialog_key_capture(GtkEventControllerKey* ctl, guint keyval, 
 static void rebuild_keybindings_list(QuarkPreferencesDialog* self)
 {
     if (self->keybindings_list == NULL) return;
+    cancel_capture(self);
     GtkWidget* child;
     while ((child = gtk_widget_get_first_child(GTK_WIDGET(self->keybindings_list))) != NULL)
     {
@@ -862,10 +935,16 @@ static GtkWidget* build_shortcuts_page(QuarkPreferencesDialog* self)
 
 /* ---------- Página Avanzado ---------- */
 
-static void on_plugins_path_changed(GtkEditable* ed, gpointer user_data)
+static void on_plugins_path_commit(GtkEntry* ed, gpointer user_data)
 {
-    QuarkPreferencesDialog* self = user_data;
-    if (!self->syncing_ui) quark_config_set_plugins_path(self->cfg, gtk_editable_get_text(ed));
+    (void) ed;
+    flush_text_entries(QUARK_PREFERENCES_DIALOG(user_data));
+}
+
+static void on_plugins_path_leave(GtkEventControllerFocus* ctl, gpointer user_data)
+{
+    (void) ctl;
+    flush_text_entries(QUARK_PREFERENCES_DIALOG(user_data));
 }
 
 static void on_browse_plugins_done(GObject* src, GAsyncResult* res, gpointer user_data)
@@ -878,6 +957,7 @@ static void on_browse_plugins_done(GObject* src, GAsyncResult* res, gpointer use
         if (path != NULL)
         {
             gtk_editable_set_text(GTK_EDITABLE(self->ent_plugins_path), path);
+            flush_text_entries(self);
             g_free(path);
         }
         g_object_unref(dir);
@@ -886,6 +966,7 @@ static void on_browse_plugins_done(GObject* src, GAsyncResult* res, gpointer use
 
 static void on_browse_plugins_clicked(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkPreferencesDialog* self = user_data;
     GtkFileDialog* dlg = gtk_file_dialog_new();
     gtk_file_dialog_set_title(dlg, "Seleccionar carpeta de plugins");
@@ -895,6 +976,8 @@ static void on_browse_plugins_clicked(GtkButton* b, gpointer user_data)
 
 static void on_logs_toggled(GObject* o, GParamSpec* p, gpointer user_data)
 {
+    (void) o;
+    (void) p;
     QuarkPreferencesDialog* self = user_data;
     if (!self->syncing_ui) quark_config_set_enable_logs(self->cfg, gtk_switch_get_active(self->sw_enable_logs));
 }
@@ -912,6 +995,7 @@ static void on_reset_confirmed(GObject* src, GAsyncResult* res, gpointer user_da
 
 static void on_reset_clicked(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkPreferencesDialog* self = user_data;
     GtkAlertDialog* dlg = gtk_alert_dialog_new("¿Restablecer toda la configuración?");
     gtk_alert_dialog_set_detail(dlg, "Se restaurarán los valores por defecto de apariencia, editor, terminal y atajos.");
@@ -933,7 +1017,10 @@ static GtkWidget* build_advanced_page(QuarkPreferencesDialog* self)
 
     self->ent_plugins_path = GTK_ENTRY(gtk_entry_new());
     gtk_widget_set_size_request(GTK_WIDGET(self->ent_plugins_path), 200, -1);
-    g_signal_connect(self->ent_plugins_path, "changed", G_CALLBACK(on_plugins_path_changed), self);
+    g_signal_connect(self->ent_plugins_path, "activate", G_CALLBACK(on_plugins_path_commit), self);
+    GtkEventController* pp_focus = gtk_event_controller_focus_new();
+    g_signal_connect(pp_focus, "leave", G_CALLBACK(on_plugins_path_leave), self);
+    gtk_widget_add_controller(GTK_WIDGET(self->ent_plugins_path), pp_focus);
     GtkWidget* btn_browse = gtk_button_new_from_icon_name("folder-open-symbolic");
     gtk_widget_add_css_class(btn_browse, "m3-tonal-btn");
     g_signal_connect(btn_browse, "clicked", G_CALLBACK(on_browse_plugins_clicked), self);
@@ -1058,13 +1145,20 @@ static void quark_preferences_dialog_class_init(QuarkPreferencesDialogClass* kla
     oc->finalize = quark_preferences_dialog_finalize;
 }
 
+static gboolean on_prefs_close_request(GtkWindow* win, gpointer user_data)
+{
+    (void) win;
+    flush_text_entries(QUARK_PREFERENCES_DIALOG(user_data));
+    return FALSE;
+}
+
 static void quark_preferences_dialog_init(QuarkPreferencesDialog* self)
 {
     self->cfg = quark_config_get_default();
     self->tm = quark_theme_manager_get_default();
 
     gtk_window_set_title(GTK_WINDOW(self), "Preferencias de Quark");
-    gtk_window_set_default_size(GTK_WINDOW(self), 860, 600);
+    gtk_window_set_default_size(GTK_WINDOW(self), 780, 540);
     gtk_window_set_modal(GTK_WINDOW(self), FALSE);
     gtk_window_set_destroy_with_parent(GTK_WINDOW(self), TRUE);
     gtk_widget_add_css_class(GTK_WIDGET(self), "quark-prefs-window");
@@ -1075,13 +1169,13 @@ static void quark_preferences_dialog_init(QuarkPreferencesDialog* self)
     GtkWidget* root = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget* stack = gtk_stack_new();
     gtk_stack_set_transition_type(GTK_STACK(stack), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
-    gtk_stack_set_transition_duration(GTK_STACK(stack), 200);
+    gtk_stack_set_transition_duration(GTK_STACK(stack), 160);
     gtk_widget_set_hexpand(stack, TRUE);
     gtk_widget_set_vexpand(stack, TRUE);
 
     GtkWidget* sidebar = gtk_stack_sidebar_new();
     gtk_stack_sidebar_set_stack(GTK_STACK_SIDEBAR(sidebar), GTK_STACK(stack));
-    gtk_widget_set_size_request(sidebar, 210, -1);
+    gtk_widget_set_size_request(sidebar, 175, -1);
     gtk_widget_add_css_class(sidebar, "quark-prefs-sidebar");
 
     gtk_stack_add_titled(GTK_STACK(stack), build_appearance_page(self), "appearance", "Apariencia");
@@ -1093,6 +1187,8 @@ static void quark_preferences_dialog_init(QuarkPreferencesDialog* self)
     gtk_box_append(GTK_BOX(root), sidebar);
     gtk_box_append(GTK_BOX(root), stack);
     gtk_window_set_child(GTK_WINDOW(self), root);
+
+    g_signal_connect(self, "close-request", G_CALLBACK(on_prefs_close_request), self);
 
     GtkEventController* kctl = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(kctl, GTK_PHASE_CAPTURE);

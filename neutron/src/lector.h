@@ -25,7 +25,7 @@ struct mbr
 struct mbr mi_mbr;
 int leer_tabla(const char* ruta_img)
 {
-    char buffer[4096];
+    
     ssize_t n;
     int fd_img = open(ruta_img, O_RDONLY);
     if (fd_img == -1)

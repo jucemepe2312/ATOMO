@@ -33,6 +33,7 @@ struct _QuarkThemeManager
 
     gboolean display_initialized;
     gboolean effective_dark;
+    char* effective_theme_id;
     QuarkM3Palette effective_palette;
 };
 
@@ -237,7 +238,7 @@ static void register_source_schemes(void)
     char* schemes_dir = quark_paths_find_dir("schemes");
     if (schemes_dir != NULL)
     {
-        gtk_source_style_scheme_manager_append_search_path(sm, schemes_dir);
+        gtk_source_style_scheme_manager_prepend_search_path(sm, schemes_dir);
         g_free(schemes_dir);
     }
 }
@@ -253,6 +254,50 @@ static void parse_font_desc(const char* font_str, char** out_family, int* out_si
     *out_family = g_strdup(fam != NULL ? fam : "JetBrains Mono");
     *out_size = sz > 0 ? sz / PANGO_SCALE : 11;
     pango_font_description_free(desc);
+}
+
+static void resolve_terminal_surface_colors(QuarkThemeManager* self,
+                                          const char** out_bg,
+                                          const char** out_fg,
+                                          const char** out_prompt,
+                                          const char** out_input_bg)
+{
+    const char* tt = quark_config_get_terminal_theme(self->cfg);
+    if (g_strcmp0(tt, "material-light") == 0)
+    {
+        *out_bg = "#FFFFFF";
+        *out_fg = "#1A1B21";
+        *out_prompt = "#4F5B92";
+        *out_input_bg = "#EEEDF4";
+    }
+    else if (g_strcmp0(tt, "material-dark") == 0)
+    {
+        *out_bg = "#0D0E13";
+        *out_fg = "#E3E1E9";
+        *out_prompt = "#B8C4FF";
+        *out_input_bg = "#1E1F25";
+    }
+    else if (g_strcmp0(tt, "expressive-violet") == 0)
+    {
+        *out_bg = "#0F0D13";
+        *out_fg = "#E6E0E9";
+        *out_prompt = "#D0BCFF";
+        *out_input_bg = "#211F26";
+    }
+    else if (g_strcmp0(tt, "expressive-mint") == 0)
+    {
+        *out_bg = "#FFFFFF";
+        *out_fg = "#171D1A";
+        *out_prompt = "#006C51";
+        *out_input_bg = "#E9EFEA";
+    }
+    else
+    {
+        *out_bg = "@md_sys_color_surface_container_lowest";
+        *out_fg = "@md_sys_color_on_surface";
+        *out_prompt = "@md_sys_color_primary";
+        *out_input_bg = "@md_sys_color_surface_container";
+    }
 }
 
 static void apply_fonts_and_terminal_opacity(QuarkThemeManager* self)
@@ -271,6 +316,12 @@ static void apply_fonts_and_terminal_opacity(QuarkThemeManager* self)
     char op_buf[G_ASCII_DTOSTR_BUF_SIZE];
     g_ascii_dtostr(op_buf, sizeof(op_buf), opacity);
 
+    const char* t_bg = NULL;
+    const char* t_fg = NULL;
+    const char* t_prompt = NULL;
+    const char* t_input_bg = NULL;
+    resolve_terminal_surface_colors(self, &t_bg, &t_fg, &t_prompt, &t_input_bg);
+
     char* css = g_strdup_printf(
         ".quark-window textview.quark-code-view {\n"
         "    font-family: \"%s\", monospace;\n"
@@ -284,9 +335,20 @@ static void apply_fonts_and_terminal_opacity(QuarkThemeManager* self)
         "    font-size: %dpt;\n"
         "}\n"
         ".fermion-pane {\n"
-        "    background-color: alpha(@md_sys_color_surface_container_lowest, %s);\n"
+        "    background-color: alpha(%s, %s);\n"
+        "}\n"
+        "textview.fermion-salida,\n"
+        "textview.fermion-salida text {\n"
+        "    color: %s;\n"
+        "}\n"
+        ".fermion-prompt {\n"
+        "    color: %s;\n"
+        "}\n"
+        "entry.fermion-entrada {\n"
+        "    background-color: %s;\n"
+        "    color: %s;\n"
         "}\n",
-        ed_fam, ed_sz, term_fam, term_sz, op_buf);
+        ed_fam, ed_sz, term_fam, term_sz, t_bg, op_buf, t_fg, t_prompt, t_input_bg, t_fg);
 
     load_css_string(self->fonts_provider, css);
     g_free(css);
@@ -317,6 +379,15 @@ static void sync_effective_palette_from_theme(QuarkThemeManager* self, const Qua
     }
 }
 
+static const char* counterpart_theme_id(const char* theme_id, gboolean dark)
+{
+    if (g_strcmp0(theme_id, "expressive-mint") == 0 || g_strcmp0(theme_id, "expressive-violet") == 0)
+    {
+        return dark ? "expressive-violet" : "expressive-mint";
+    }
+    return dark ? "material-dark" : "material-light";
+}
+
 static void apply_internal(QuarkThemeManager* self,
                            const char* theme_id,
                            gboolean use_dynamic,
@@ -324,7 +395,27 @@ static void apply_internal(QuarkThemeManager* self,
                            gboolean dark)
 {
     self->effective_dark = dark;
-    set_gtk_dark_preference(dark);
+    g_free(self->effective_theme_id);
+    self->effective_theme_id = g_strdup(theme_id != NULL ? theme_id : (dark ? "material-dark" : "material-light"));
+
+    if (use_dynamic)
+    {
+        quark_m3_palette_generate(seed_hex, dark, &self->effective_palette);
+    }
+    else
+    {
+        const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, self->effective_theme_id);
+        if (info == NULL)
+        {
+            info = quark_theme_manager_find_theme(self, dark ? "material-dark" : "material-light");
+            if (info != NULL)
+            {
+                g_free(self->effective_theme_id);
+                self->effective_theme_id = g_strdup(info->id);
+            }
+        }
+        sync_effective_palette_from_theme(self, info, dark);
+    }
 
     if (!self->display_initialized)
     {
@@ -332,23 +423,17 @@ static void apply_internal(QuarkThemeManager* self,
         return;
     }
 
+    set_gtk_dark_preference(dark);
+
     if (use_dynamic)
     {
-        quark_m3_palette_generate(seed_hex, dark, &self->effective_palette);
         char* css = quark_m3_palette_to_css(&self->effective_palette);
         load_css_string(self->palette_provider, css);
         g_free(css);
     }
     else
     {
-        const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, theme_id);
-        if (info == NULL)
-        {
-            info = quark_theme_manager_find_theme(self, dark ? "material-dark" : "material-light");
-        }
-
-        sync_effective_palette_from_theme(self, info, dark);
-
+        const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, self->effective_theme_id);
         if (info != NULL && info->css_path != NULL)
         {
             char* css = NULL;
@@ -424,30 +509,15 @@ void quark_theme_manager_apply(QuarkThemeManager* self)
         dark = system_prefers_dark();
     }
 
-    /* Si no usa paleta dinámica y el tema elegido no coincide con auto/modo,
-     * seleccionamos el equivalente claro/oscuro cuando sea el tema estándar */
+    /* Si no usa paleta dinámica y la polaridad de theme-mode difiere del tema elegido,
+     * emparejamos dentro de la misma familia (material / expressive) o usamos el estándar */
     const char* target_id = theme_id;
     const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, theme_id);
     if (!use_dyn)
     {
-        if (mode == QUARK_THEME_MODE_AUTO)
+        if (info == NULL || info->is_dark != dark)
         {
-            target_id = dark ? "material-dark" : "material-light";
-        }
-        else if (info != NULL)
-        {
-            if (g_strcmp0(theme_id, "material-light") == 0 && dark)
-            {
-                target_id = "material-dark";
-            }
-            else if (g_strcmp0(theme_id, "material-dark") == 0 && !dark)
-            {
-                target_id = "material-light";
-            }
-            else
-            {
-                dark = info->is_dark;
-            }
+            target_id = counterpart_theme_id(theme_id, dark);
         }
     }
 
@@ -491,9 +561,14 @@ void quark_theme_manager_apply_to_source_buffer(QuarkThemeManager* self, GtkSour
 
     if (quark_config_get_sync_source_scheme(self->cfg))
     {
-        const QuarkThemeInfo* info = quark_theme_manager_find_theme(
-            self, quark_config_get_theme_id(self->cfg));
-        if (!quark_config_get_use_dynamic_palette(self->cfg) && info != NULL && info->source_scheme_id != NULL)
+        const char* active_theme = self->effective_theme_id != NULL
+            ? self->effective_theme_id
+            : quark_config_get_theme_id(self->cfg);
+        const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, active_theme);
+        if (!quark_config_get_use_dynamic_palette(self->cfg)
+            && info != NULL
+            && info->source_scheme_id != NULL
+            && info->is_dark == self->effective_dark)
         {
             candidates[idx++] = info->source_scheme_id;
         }
@@ -553,14 +628,24 @@ void quark_theme_manager_apply_density_to_window(QuarkThemeManager* self, GtkWid
 
 static void on_config_visual_changed(GObject* obj, GParamSpec* pspec, gpointer user_data)
 {
+    (void) obj;
     QuarkThemeManager* self = QUARK_THEME_MANAGER(user_data);
     const char* name = pspec != NULL ? pspec->name : "";
 
     if (g_strcmp0(name, "editor-font") == 0
         || g_strcmp0(name, "terminal-font") == 0
-        || g_strcmp0(name, "terminal-opacity") == 0)
+        || g_strcmp0(name, "terminal-opacity") == 0
+        || g_strcmp0(name, "terminal-theme") == 0)
     {
         apply_fonts_and_terminal_opacity(self);
+        g_signal_emit(self, signals[SIG_THEME_CHANGED], 0);
+        return;
+    }
+
+    if (g_strcmp0(name, "sync-source-scheme") == 0
+        || g_strcmp0(name, "source-scheme-id") == 0
+        || g_strcmp0(name, "ui-density") == 0)
+    {
         g_signal_emit(self, signals[SIG_THEME_CHANGED], 0);
         return;
     }
@@ -568,11 +653,7 @@ static void on_config_visual_changed(GObject* obj, GParamSpec* pspec, gpointer u
     if (g_strcmp0(name, "theme-mode") == 0
         || g_strcmp0(name, "theme-id") == 0
         || g_strcmp0(name, "use-dynamic-palette") == 0
-        || g_strcmp0(name, "seed-color") == 0
-        || g_strcmp0(name, "sync-source-scheme") == 0
-        || g_strcmp0(name, "source-scheme-id") == 0
-        || g_strcmp0(name, "terminal-theme") == 0
-        || g_strcmp0(name, "ui-density") == 0)
+        || g_strcmp0(name, "seed-color") == 0)
     {
         quark_theme_manager_apply(self);
     }
@@ -582,6 +663,7 @@ static void quark_theme_manager_finalize(GObject* obj)
 {
     QuarkThemeManager* self = QUARK_THEME_MANAGER(obj);
 
+    g_free(self->effective_theme_id);
     g_clear_pointer(&self->themes, g_ptr_array_unref);
     g_clear_object(&self->tokens_provider);
     g_clear_object(&self->palette_provider);

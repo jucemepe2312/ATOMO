@@ -214,6 +214,8 @@ static gboolean pares_enter(QuarkDoc* d)
 static gboolean on_tecla_pares(GtkEventControllerKey* ctl, guint keyval, guint keycode,
                                GdkModifierType estado, gpointer user_data)
 {
+    (void) ctl;
+    (void) keycode;
     QuarkDoc* d = user_data;
     QuarkConfig* cfg = quark_config_get_default();
 
@@ -231,6 +233,19 @@ static gboolean on_tecla_pares(GtkEventControllerKey* ctl, guint keyval, guint k
     if (keyval == GDK_KEY_BackSpace) return pares_retroceso(d);
     if (keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter) return pares_enter(d);
     return pares_escribir(d, gdk_keyval_to_unicode(keyval));
+}
+
+static void on_tab_middle_click(GtkGestureClick* gesture, gint n_press, gdouble x, gdouble y, gpointer user_data)
+{
+    (void) gesture;
+    (void) x;
+    (void) y;
+    if (n_press != 1) return;
+    GtkWidget* close_btn = GTK_WIDGET(user_data);
+    if (GTK_IS_BUTTON(close_btn))
+    {
+        g_signal_emit_by_name(close_btn, "clicked");
+    }
 }
 
 static void doc_free(gpointer p)
@@ -271,6 +286,7 @@ QuarkDoc* quark_doc_new(GtkNotebook* nb,
 
     doc->words_provider = gtk_source_completion_words_new("Palabras");
     gtk_source_completion_words_register(doc->words_provider, GTK_TEXT_BUFFER(doc->buffer));
+    g_object_set_data(G_OBJECT(doc->scr), "words-registered", GINT_TO_POINTER(FALSE));
 
     quark_doc_apply_settings(doc);
 
@@ -295,9 +311,17 @@ QuarkDoc* quark_doc_new(GtkNotebook* nb,
         g_signal_connect(btn, "clicked", on_close_cb, doc->scr);
     }
 
-    GtkWidget* tab = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget* tab = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
     gtk_box_append(GTK_BOX(tab), doc->label);
     gtk_box_append(GTK_BOX(tab), btn);
+
+    if (on_close_cb != NULL)
+    {
+        GtkGesture* mid = gtk_gesture_click_new();
+        gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(mid), GDK_BUTTON_MIDDLE);
+        g_signal_connect(mid, "pressed", G_CALLBACK(on_tab_middle_click), btn);
+        gtk_widget_add_controller(tab, GTK_EVENT_CONTROLLER(mid));
+    }
 
     g_object_set_data_full(G_OBJECT(doc->scr), "doc", doc, doc_free);
 
@@ -333,6 +357,7 @@ void quark_doc_apply_settings(QuarkDoc* doc)
 
     gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(doc->view), quark_config_get_wrap_mode(cfg));
     gtk_source_view_set_tab_width(doc->view, (guint) quark_config_get_tab_width(cfg));
+    gtk_source_view_set_indent_width(doc->view, -1);
     gtk_source_view_set_insert_spaces_instead_of_tabs(doc->view, quark_config_get_insert_spaces(cfg));
     gtk_source_view_set_show_line_numbers(doc->view, quark_config_get_show_line_numbers(cfg));
     gtk_source_view_set_highlight_current_line(doc->view, quark_config_get_highlight_current_line(cfg));
@@ -340,13 +365,17 @@ void quark_doc_apply_settings(QuarkDoc* doc)
     GtkSourceCompletion* comp = gtk_source_view_get_completion(doc->view);
     if (comp != NULL && doc->words_provider != NULL)
     {
-        if (quark_config_get_autocomplete_enabled(cfg))
+        gboolean want = quark_config_get_autocomplete_enabled(cfg);
+        gboolean registered = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(doc->scr), "words-registered"));
+        if (want && !registered)
         {
             gtk_source_completion_add_provider(comp, GTK_SOURCE_COMPLETION_PROVIDER(doc->words_provider));
+            g_object_set_data(G_OBJECT(doc->scr), "words-registered", GINT_TO_POINTER(TRUE));
         }
-        else
+        else if (!want && registered)
         {
             gtk_source_completion_remove_provider(comp, GTK_SOURCE_COMPLETION_PROVIDER(doc->words_provider));
+            g_object_set_data(G_OBJECT(doc->scr), "words-registered", GINT_TO_POINTER(FALSE));
         }
     }
 
@@ -401,16 +430,42 @@ void quark_doc_update_tab_label(QuarkDoc* doc)
 
 void quark_doc_detect_language(QuarkDoc* doc)
 {
+    g_return_if_fail(doc != NULL);
+
+    GtkSourceLanguageManager* lm = gtk_source_language_manager_get_default();
     GFile* loc = gtk_source_file_get_location(doc->sfile);
     GtkSourceLanguage* lang = NULL;
-    if (loc != NULL)
+    char* base = loc != NULL ? g_file_get_basename(loc) : NULL;
+
+    if (base != NULL)
     {
-        char* base = g_file_get_basename(loc);
-        GtkSourceLanguageManager* lm = gtk_source_language_manager_get_default();
         lang = gtk_source_language_manager_guess_language(lm, base, NULL);
-        g_free(base);
     }
+
+    if (lang == NULL)
+    {
+        GtkTextIter ini, fin;
+        gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(doc->buffer), &ini);
+        fin = ini;
+        gtk_text_iter_forward_chars(&fin, 512);
+        char* sample = gtk_text_buffer_get_text(GTK_TEXT_BUFFER(doc->buffer), &ini, &fin, FALSE);
+
+        if (sample != NULL && sample[0] != '\0')
+        {
+            gboolean uncertain = FALSE;
+            char* ctype = g_content_type_guess(base, (const guchar*) sample, strlen(sample), &uncertain);
+            if (ctype != NULL && (!uncertain || base != NULL))
+            {
+                lang = gtk_source_language_manager_guess_language(lm, base, ctype);
+            }
+            g_free(ctype);
+        }
+        g_free(sample);
+    }
+
+    g_free(base);
     gtk_source_buffer_set_language(doc->buffer, lang);
+    gtk_source_buffer_set_highlight_syntax(doc->buffer, lang != NULL);
 }
 
 gboolean quark_doc_is_c_like(QuarkDoc* doc)

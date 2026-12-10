@@ -1,14 +1,13 @@
 /*
- * terminal_fermion.c - Terminal integrada Fermion (Material You Expressive).
+ * terminal_fermion.c - Terminal integrada Fermion (Material 3).
  *
  * Características:
  *  - Múltiples pestañas/sesiones independientes
  *  - Splits horizontales y verticales mediante GtkPaned
- *  - Búsqueda incremental de historial (Ctrl+R)
- *  - Copiar/pegar estándar (Ctrl+Shift+C/V, Ctrl+C contextual)
- *  - Indicador visual del estado del proceso en ejecución
- *  - Tamaño de fuente monoespaciada ajustable y tema sincronizado con Quark
- *  - API editor↔terminal (ejecutar en directorio del archivo abierto)
+ *  - Búsqueda incremental de historial (Ctrl+R) y navegación con borrador (Up/Down)
+ *  - Copiar/pegar estándar (Ctrl+Shift+C/V, Ctrl+C contextual) y zoom (Ctrl++/Ctrl+-)
+ *  - Escalonamiento limpio de señales (SIGINT -> SIGTERM -> SIGKILL) y recolección sin zombis
+ *  - Tema y fuente sincronizados con la configuración de Quark
  */
 #include "terminal_fermion.h"
 #include "../config/config.h"
@@ -36,7 +35,7 @@ enum
     N_SIGNALS
 };
 
-static guint signals[N_SIGNALS] = {0};
+static guint signals[N_SIGNALS] = { 0 };
 
 typedef struct
 {
@@ -47,6 +46,13 @@ typedef struct
     GString* pend;
     int cancelaciones;
 } FermionTrabajo;
+
+typedef struct
+{
+    pid_t pid;
+    guint watch_id;
+    guint kill_timer_id;
+} FermionReaper;
 
 typedef struct _FermionTab FermionTab;
 
@@ -65,11 +71,14 @@ typedef struct
     GtkLabel* prompt;
     GtkEntry* entrada;
 
+    GCancellable* cancellable;
+
     char* cwd;
     char* cwd_previo;
     FermionTrabajo* trabajo;
     GPtrArray* hist;
     guint hist_pos;
+    char* hist_draft;
     int search_cursor; /* índice en hist para Ctrl+R */
 } FermionPane;
 
@@ -78,10 +87,10 @@ struct _FermionTab
     QuarkFermionPanel* panel;
     int id;
     GtkWidget* container; /* GtkBox dentro de GtkStack */
-    GtkWidget* tab_chip; /* GtkBox con botón pill + cerrar */
+    GtkWidget* tab_chip;  /* GtkBox con botón + cerrar */
     GtkWidget* tab_btn;
     GtkWidget* tab_lbl;
-    GPtrArray* panes; /* FermionPane* */
+    GPtrArray* panes;     /* FermionPane* */
     FermionPane* last_pane;
 };
 
@@ -96,6 +105,7 @@ struct _QuarkFermionPanel
     GtkLabel* lbl_cwd;
     GtkSpinner* spinner;
     GtkLabel* status_badge;
+    GtkWidget* btn_stop;
     GtkWidget* btn_close_pane;
     GtkStack* stack;
 
@@ -103,22 +113,17 @@ struct _QuarkFermionPanel
     FermionTab* active_tab;
     FermionPane* active_pane;
     int next_tab_id;
+    gboolean disposing;
 };
 
-G_DEFINE_FINAL_TYPE(
-    QuarkFermionPanel,
-    quark_fermion_panel,
-    GTK_TYPE_BOX)
+G_DEFINE_FINAL_TYPE(QuarkFermionPanel, quark_fermion_panel, GTK_TYPE_BOX)
 
 static FermionTab* fermion_create_tab(QuarkFermionPanel* self, const char* initial_cwd);
-
 static void fermion_close_tab(QuarkFermionPanel* self, FermionTab* tab);
-
 static void fermion_close_pane(QuarkFermionPanel* self, FermionPane* pane);
-
 static void fermion_select_tab(QuarkFermionPanel* self, FermionTab* tab);
-
 static void fermion_set_active_pane(QuarkFermionPanel* self, FermionPane* pane);
+static void pane_clear(FermionPane* pane);
 
 /* ---------- Utilidades de ruta ---------- */
 
@@ -129,30 +134,20 @@ static char* fermion_ruta_corta(const char* cwd, const char* home)
     {
         return g_strdup_printf("~%s", cwd + lh);
     }
-
     return g_strdup(cwd);
 }
 
 static char* fermion_nombre_prompt(const char* cwd, const char* home)
 {
-    if (strcmp(cwd, home) == 0)
-    {
-        return g_strdup("~");
-    }
-
-    if (strcmp(cwd, "/") == 0)
-    {
-        return g_strdup("/");
-    }
-
+    if (strcmp(cwd, home) == 0) return g_strdup("~");
+    if (strcmp(cwd, "/") == 0) return g_strdup("/");
     return g_path_get_basename(cwd);
 }
 
-static char* fermion_resolver_destino(
-    const char* arg,
-    const char* cwd,
-    const char* home,
-    const char* previo)
+static char* fermion_resolver_destino(const char* arg,
+                                      const char* cwd,
+                                      const char* home,
+                                      const char* previo)
 {
     char* a = g_strstrip(g_strdup(arg));
     char* crudo = NULL;
@@ -200,17 +195,16 @@ static char* fermion_resolver_destino(
 
 /* ---------- Colores sincronizados ---------- */
 
-static void resolve_terminal_palette(
-    QuarkFermionPanel* self,
-    char out_cmd[16],
-    char out_meta[16],
-    char out_err[16])
+static void resolve_terminal_palette(QuarkFermionPanel* self,
+                                     char out_cmd[16],
+                                     char out_meta[16],
+                                     char out_err[16])
 {
     const char* ttheme = quark_config_get_terminal_theme(self->cfg);
     if (g_strcmp0(ttheme, "material-light") == 0)
     {
         g_strlcpy(out_cmd, "#4F5B92", 16);
-        g_strlcpy(out_meta, "#45464F", 16);
+        g_strlcpy(out_meta, "#5B5D6B", 16);
         g_strlcpy(out_err, "#BA1A1A", 16);
         return;
     }
@@ -218,7 +212,7 @@ static void resolve_terminal_palette(
     if (g_strcmp0(ttheme, "material-dark") == 0)
     {
         g_strlcpy(out_cmd, "#B8C4FF", 16);
-        g_strlcpy(out_meta, "#C6C5D0", 16);
+        g_strlcpy(out_meta, "#9E9FA8", 16);
         g_strlcpy(out_err, "#FFB4AB", 16);
         return;
     }
@@ -226,7 +220,7 @@ static void resolve_terminal_palette(
     if (g_strcmp0(ttheme, "expressive-violet") == 0)
     {
         g_strlcpy(out_cmd, "#D0BCFF", 16);
-        g_strlcpy(out_meta, "#CAC4D0", 16);
+        g_strlcpy(out_meta, "#A49EB0", 16);
         g_strlcpy(out_err, "#F2B8B5", 16);
         return;
     }
@@ -234,7 +228,7 @@ static void resolve_terminal_palette(
     if (g_strcmp0(ttheme, "expressive-mint") == 0)
     {
         g_strlcpy(out_cmd, "#006C51", 16);
-        g_strlcpy(out_meta, "#3F4944", 16);
+        g_strlcpy(out_meta, "#53625A", 16);
         g_strlcpy(out_err, "#BA1A1A", 16);
         return;
     }
@@ -247,6 +241,8 @@ static void resolve_terminal_palette(
 
 static void pane_apply_colors(FermionPane* pane)
 {
+    if (pane == NULL || pane->buf == NULL || pane->panel->disposing) return;
+
     char cmd[16], meta[16], err[16];
     resolve_terminal_palette(pane->panel, cmd, meta, err);
 
@@ -255,24 +251,14 @@ static void pane_apply_colors(FermionPane* pane)
     GtkTextTag* t_meta = gtk_text_tag_table_lookup(tabla, "meta");
     GtkTextTag* t_err = gtk_text_tag_table_lookup(tabla, "stderr");
 
-    if (t_cmd != NULL)
-    {
-        g_object_set(t_cmd, "foreground", cmd, NULL);
-    }
-
-    if (t_meta != NULL)
-    {
-        g_object_set(t_meta, "foreground", meta, NULL);
-    }
-
-    if (t_err != NULL)
-    {
-        g_object_set(t_err, "foreground", err, NULL);
-    }
+    if (t_cmd != NULL) g_object_set(t_cmd, "foreground", cmd, NULL);
+    if (t_meta != NULL) g_object_set(t_meta, "foreground", meta, NULL);
+    if (t_err != NULL) g_object_set(t_err, "foreground", err, NULL);
 }
 
 static void panel_apply_colors_all(QuarkFermionPanel* self)
 {
+    if (self->disposing || self->tabs == NULL) return;
     for (guint i = 0; i < self->tabs->len; i++)
     {
         FermionTab* tab = g_ptr_array_index(self->tabs, i);
@@ -288,11 +274,9 @@ static void panel_apply_colors_all(QuarkFermionPanel* self)
 
 static void refresh_header_state(QuarkFermionPanel* self)
 {
+    if (self->disposing) return;
     FermionPane* p = self->active_pane;
-    if (p == NULL)
-    {
-        return;
-    }
+    if (p == NULL) return;
 
     const char* home = g_get_home_dir();
     char* short_cwd = fermion_ruta_corta(p->cwd, home);
@@ -300,7 +284,8 @@ static void refresh_header_state(QuarkFermionPanel* self)
     gtk_widget_set_tooltip_text(GTK_WIDGET(self->lbl_cwd), p->cwd);
     g_free(short_cwd);
 
-    if (p->trabajo != NULL)
+    gboolean running = (p->trabajo != NULL);
+    if (running)
     {
         gtk_spinner_start(self->spinner);
         gtk_widget_set_visible(GTK_WIDGET(self->spinner), TRUE);
@@ -315,12 +300,16 @@ static void refresh_header_state(QuarkFermionPanel* self)
         gtk_widget_add_css_class(GTK_WIDGET(self->status_badge), "idle");
     }
 
+    gtk_widget_set_visible(self->btn_stop, running);
+
     gboolean can_close_pane = (self->active_tab != NULL && self->active_tab->panes->len > 1);
     gtk_widget_set_visible(self->btn_close_pane, can_close_pane);
 }
 
 static void pane_refresh_prompt(FermionPane* pane)
 {
+    if (pane == NULL || pane->panel->disposing) return;
+
     const char* home = g_get_home_dir();
     char* nombre = fermion_nombre_prompt(pane->cwd, home);
     char* prompt = g_strdup_printf("%s $", nombre);
@@ -347,6 +336,8 @@ static void pane_refresh_prompt(FermionPane* pane)
 
 static void pane_write(FermionPane* pane, const char* texto, gssize len, const char* tag)
 {
+    if (pane == NULL || pane->panel->disposing || pane->buf == NULL) return;
+
     GtkTextIter fin;
     gtk_text_buffer_get_end_iter(pane->buf, &fin);
 
@@ -368,15 +359,17 @@ static void pane_write(FermionPane* pane, const char* texto, gssize len, const c
         gtk_text_buffer_delete(pane->buf, &ini, &corte);
     }
 
-    gtk_text_view_scroll_mark_onscreen(pane->salida,
-                                       gtk_text_buffer_get_mark(pane->buf, "fin"));
+    GtkTextMark* mark = gtk_text_buffer_get_mark(pane->buf, "fin");
+    if (mark != NULL)
+    {
+        gtk_text_view_scroll_mark_onscreen(pane->salida, mark);
+    }
 }
 
-static void pane_vmensaje(
-    FermionPane* pane,
-    const char* tag,
-    const char* fmt,
-    va_list ap) G_GNUC_PRINTF(3, 0);
+static void pane_vmensaje(FermionPane* pane,
+                          const char* tag,
+                          const char* fmt,
+                          va_list ap) G_GNUC_PRINTF(3, 0);
 
 static void pane_vmensaje(FermionPane* pane, const char* tag, const char* fmt, va_list ap)
 {
@@ -385,9 +378,9 @@ static void pane_vmensaje(FermionPane* pane, const char* tag, const char* fmt, v
     g_free(txt);
 }
 
-static void pane_mensaje(FermionPane* pane, const char* fmt,...) G_GNUC_PRINTF(2, 3);
+static void pane_mensaje(FermionPane* pane, const char* fmt, ...) G_GNUC_PRINTF(2, 3);
 
-static void pane_mensaje(FermionPane* pane, const char* fmt,...)
+static void pane_mensaje(FermionPane* pane, const char* fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
@@ -395,9 +388,9 @@ static void pane_mensaje(FermionPane* pane, const char* fmt,...)
     va_end(ap);
 }
 
-static void pane_error(FermionPane* pane, const char* fmt,...) G_GNUC_PRINTF(2, 3);
+static void pane_error(FermionPane* pane, const char* fmt, ...) G_GNUC_PRINTF(2, 3);
 
-static void pane_error(FermionPane* pane, const char* fmt,...)
+static void pane_error(FermionPane* pane, const char* fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
@@ -414,7 +407,7 @@ static void pane_flush(FermionPane* pane, FermionTrabajo* t, gboolean forzar)
     while (i < p->len)
     {
         const char* ini = p->str + i;
-        guchar c = (guchar) * ini;
+        guchar c = (guchar) *ini;
 
         if (c == '\0')
         {
@@ -430,24 +423,20 @@ static void pane_flush(FermionPane* pane, FermionTrabajo* t, gboolean forzar)
         }
 
         gunichar u = g_utf8_get_char_validated(ini, p->len - i);
-        if (u ==(gunichar) - 2)
+        if (u == (gunichar) -2)
         {
-            if (!forzar)
-            {
-                break;
-            }
-
+            if (!forzar) break;
             g_string_append(limpio, "\xEF\xBF\xBD");
             i = p->len;
         }
-        else if (u ==(gunichar) - 1)
+        else if (u == (gunichar) -1)
         {
             g_string_append(limpio, "\xEF\xBF\xBD");
             i++;
         }
         else
         {
-            gsize l = (gsize)(g_utf8_next_char(ini) - ini);
+            gsize l = (gsize) (g_utf8_next_char(ini) - ini);
             g_string_append_len(limpio, ini, (gssize) l);
             i += l;
         }
@@ -462,10 +451,129 @@ static void pane_flush(FermionPane* pane, FermionTrabajo* t, gboolean forzar)
     g_string_free(limpio, TRUE);
 }
 
+/* ---------- Manejo seguro de procesos y recolección ---------- */
+
+static void kill_process_group(pid_t pid, int sig)
+{
+    if (pid <= 0) return;
+    if (kill(-pid, sig) != 0 && errno == ESRCH)
+    {
+        kill(pid, sig);
+    }
+}
+
+static gboolean reaper_kill_timeout(gpointer data)
+{
+    FermionReaper* r = data;
+    r->kill_timer_id = 0;
+    kill_process_group(r->pid, SIGKILL);
+    return G_SOURCE_REMOVE;
+}
+
+static void reaper_child_done(GPid pid, gint status, gpointer data)
+{
+    (void) pid;
+    (void) status;
+    FermionReaper* r = data;
+    r->watch_id = 0;
+    if (r->kill_timer_id != 0)
+    {
+        g_source_remove(r->kill_timer_id);
+        r->kill_timer_id = 0;
+    }
+    g_free(r);
+}
+
+static void trabajo_terminar_y_liberar(FermionTrabajo* t, gboolean async_reap)
+{
+    if (t == NULL) return;
+
+    if (t->fuente != 0)
+    {
+        g_source_remove(t->fuente);
+        t->fuente = 0;
+    }
+
+    if (t->child_watch != 0)
+    {
+        g_source_remove(t->child_watch);
+        t->child_watch = 0;
+    }
+
+    if (t->fd >= 0)
+    {
+        close(t->fd);
+        t->fd = -1;
+    }
+
+    if (t->pid > 0)
+    {
+        kill_process_group(t->pid, SIGTERM);
+        if (async_reap)
+        {
+            if (waitpid(t->pid, NULL, WNOHANG) == 0)
+            {
+                FermionReaper* r = g_new0(FermionReaper, 1);
+                r->pid = t->pid;
+                r->watch_id = g_child_watch_add(t->pid, reaper_child_done, r);
+                r->kill_timer_id = g_timeout_add(400, reaper_kill_timeout, r);
+            }
+        }
+        else
+        {
+            if (waitpid(t->pid, NULL, WNOHANG) == 0)
+            {
+                g_usleep(30000);
+                if (waitpid(t->pid, NULL, WNOHANG) == 0)
+                {
+                    kill_process_group(t->pid, SIGKILL);
+                    waitpid(t->pid, NULL, WNOHANG);
+                }
+            }
+        }
+        t->pid = 0;
+    }
+
+    if (t->pend != NULL)
+    {
+        g_string_free(t->pend, TRUE);
+        t->pend = NULL;
+    }
+    g_free(t);
+}
+
+static void pane_interrupt_job(FermionPane* pane)
+{
+    if (pane == NULL || pane->trabajo == NULL) return;
+
+    int sig;
+    const char* aviso;
+    if (pane->trabajo->cancelaciones == 0)
+    {
+        sig = SIGINT;
+        aviso = "^C (SIGINT)\n";
+    }
+    else if (pane->trabajo->cancelaciones == 1)
+    {
+        sig = SIGTERM;
+        aviso = "[SIGTERM enviado]\n";
+    }
+    else
+    {
+        sig = SIGKILL;
+        aviso = "[SIGKILL enviado]\n";
+    }
+
+    pane->trabajo->cancelaciones++;
+    kill_process_group(pane->trabajo->pid, sig);
+    pane_mensaje(pane, "%s", aviso);
+}
+
 /* ---------- Ejecución asíncrona ---------- */
 
 static gboolean pane_read_cb(gint fd, GIOCondition cond, gpointer data)
 {
+    (void) cond;
     FermionPane* pane = data;
     FermionTrabajo* t = pane->trabajo;
     if (t == NULL)
@@ -480,10 +588,10 @@ static gboolean pane_read_cb(gint fd, GIOCondition cond, gpointer data)
     while (total < FERMION_LECTURA_MAX && (n = read(fd, buf, sizeof(buf))) > 0)
     {
         g_string_append_len(t->pend, buf, n);
-        total +=(gsize) n;
+        total += (gsize) n;
     }
 
-    if (n == 0 ||(n < 0 && errno != EAGAIN && errno != EINTR))
+    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR))
     {
         pane_flush(pane, t, TRUE);
         t->fuente = 0;
@@ -496,12 +604,16 @@ static gboolean pane_read_cb(gint fd, GIOCondition cond, gpointer data)
 
 static void pane_child_finished(GPid pid, gint status, gpointer data)
 {
+    (void) pid;
     FermionPane* pane = data;
     FermionTrabajo* t = pane->trabajo;
     if (t == NULL)
     {
         return;
     }
+
+    t->child_watch = 0; /* GLib remueve automáticamente el child watch al invocarse */
+    t->pid = 0;
 
     if (t->fuente != 0)
     {
@@ -517,23 +629,30 @@ static void pane_child_finished(GPid pid, gint status, gpointer data)
     }
 
     pane_flush(pane, t, TRUE);
-    close(t->fd);
-
-    if (WIFEXITED(status) && WEXITSTATUS(status) != 0)
+    if (t->fd >= 0)
     {
-        pane_mensaje(pane, "[terminó con código %d]\n", WEXITSTATUS(status));
+        close(t->fd);
+        t->fd = -1;
     }
-    else if (WIFSIGNALED(status))
+
+    if (!pane->panel->disposing)
     {
-        pane_mensaje(pane, "[terminado por la señal %d (%s)]\n",
-                     WTERMSIG(status), g_strsignal(WTERMSIG(status)));
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0)
+        {
+            pane_mensaje(pane, "[terminó con código %d]\n", WEXITSTATUS(status));
+        }
+        else if (WIFSIGNALED(status))
+        {
+            pane_mensaje(pane, "[terminado por la señal %d (%s)]\n",
+                         WTERMSIG(status), g_strsignal(WTERMSIG(status)));
+        }
     }
 
     g_string_free(t->pend, TRUE);
     g_free(t);
     pane->trabajo = NULL;
 
-    if (pane->panel->active_pane == pane)
+    if (!pane->panel->disposing && pane->panel->active_pane == pane)
     {
         refresh_header_state(pane->panel);
     }
@@ -552,7 +671,7 @@ static void pane_spawn_command(FermionPane* pane, const char* linea)
     }
 
     const char* shell = quark_config_get_terminal_shell(pane->panel->cfg);
-    if (shell == NULL || shell[0] == '\0' ||!g_file_test(shell, G_FILE_TEST_IS_EXECUTABLE))
+    if (shell == NULL || shell[0] == '\0' || !g_file_test(shell, G_FILE_TEST_IS_EXECUTABLE))
     {
         shell = "/bin/sh";
     }
@@ -578,10 +697,13 @@ static void pane_spawn_command(FermionPane* pane, const char* linea)
         if (nul >= 0)
         {
             dup2(nul, STDIN_FILENO);
+            if (nul != STDIN_FILENO) close(nul);
         }
 
         dup2(fds[1], STDOUT_FILENO);
         dup2(fds[1], STDERR_FILENO);
+        if (fds[0] > STDERR_FILENO) close(fds[0]);
+        if (fds[1] > STDERR_FILENO) close(fds[1]);
 
         if (chdir(cwd) != 0)
         {
@@ -601,8 +723,16 @@ static void pane_spawn_command(FermionPane* pane, const char* linea)
 
     g_free(shell_copy);
     close(fds[1]);
-    setpgid(pid, pid);
-    fcntl(fds[0], F_SETFL, fcntl(fds[0], F_GETFL) | O_NONBLOCK);
+    if (setpgid(pid, pid) != 0)
+    {
+        /* El hijo pudo ya llamar a setpgid o exec; ignorar EACCES/ESRCH */
+    }
+
+    int flags = fcntl(fds[0], F_GETFL);
+    if (flags >= 0)
+    {
+        fcntl(fds[0], F_SETFL, flags | O_NONBLOCK);
+    }
 
     FermionTrabajo* t = g_new0(FermionTrabajo, 1);
     t->pid = pid;
@@ -622,22 +752,14 @@ static void pane_spawn_command(FermionPane* pane, const char* linea)
 
 static const char* fermion_arg_cd(const char* linea)
 {
-    if (strcmp(linea, "cd") == 0)
-    {
-        return "";
-    }
+    if (strcmp(linea, "cd") == 0) return "";
 
     if (g_str_has_prefix(linea, "cd") && g_ascii_isspace(linea[2]))
     {
         const char* a = linea + 2;
-        while (g_ascii_isspace(*a))
-        {
-            a++;
-        }
-
+        while (g_ascii_isspace(*a)) a++;
         return a;
     }
-
     return NULL;
 }
 
@@ -666,6 +788,7 @@ static void pane_cd(FermionPane* pane, const char* arg)
 
 static void pane_clear(FermionPane* pane)
 {
+    if (pane == NULL || pane->buf == NULL) return;
     gtk_text_buffer_set_text(pane->buf, "", 0);
 }
 
@@ -682,6 +805,7 @@ static void pane_history_add(FermionPane* pane, const char* linea)
     }
 
     pane->hist_pos = pane->hist->len;
+    g_clear_pointer(&pane->hist_draft, g_free);
 }
 
 static void pane_execute(FermionPane* pane, const char* orden)
@@ -742,6 +866,8 @@ static void pane_execute(FermionPane* pane, const char* orden)
 
 static void pane_search_update(FermionPane* pane, gboolean step_back)
 {
+    if (pane->panel->disposing) return;
+
     const char* query = gtk_editable_get_text(GTK_EDITABLE(pane->search_entry));
     if (query == NULL || query[0] == '\0' || pane->hist->len == 0)
     {
@@ -751,7 +877,7 @@ static void pane_search_update(FermionPane* pane, gboolean step_back)
 
     char* q_low = g_utf8_strdown(query, -1);
     int start = step_back ? pane->search_cursor - 1 : (int) pane->hist->len - 1;
-    if (start < 0 || start >=(int) pane->hist->len)
+    if (start < 0 || start >= (int) pane->hist->len)
     {
         start = (int) pane->hist->len - 1;
     }
@@ -779,7 +905,7 @@ static void pane_search_update(FermionPane* pane, gboolean step_back)
         gtk_editable_set_text(GTK_EDITABLE(pane->entrada), match_txt);
         gtk_editable_set_position(GTK_EDITABLE(pane->entrada), -1);
 
-        char* badge = g_strdup_printf("Coincidencia #%d: %s", found + 1, match_txt);
+        char* badge = g_strdup_printf("#%d: %s", found + 1, match_txt);
         gtk_label_set_text(pane->search_match_lbl, badge);
         g_free(badge);
     }
@@ -791,12 +917,14 @@ static void pane_search_update(FermionPane* pane, gboolean step_back)
 
 static void pane_toggle_search(FermionPane* pane, gboolean show)
 {
+    if (pane == NULL || pane->panel->disposing) return;
+
     gtk_revealer_set_reveal_child(pane->search_rev, show);
     if (show)
     {
         pane->search_cursor = (int) pane->hist->len;
         gtk_editable_set_text(GTK_EDITABLE(pane->search_entry), "");
-        gtk_label_set_text(pane->search_match_lbl, "Ctrl+R para siguiente coincidencia · Enter ejecuta");
+        gtk_label_set_text(pane->search_match_lbl, "Ctrl+R siguiente · Enter ejecuta · Esc cierra");
         gtk_widget_grab_focus(GTK_WIDGET(pane->search_entry));
     }
     else
@@ -807,11 +935,13 @@ static void pane_toggle_search(FermionPane* pane, gboolean show)
 
 static void on_search_changed(GtkSearchEntry* entry, gpointer user_data)
 {
+    (void) entry;
     pane_search_update((FermionPane*) user_data, FALSE);
 }
 
 static void on_search_activate(GtkSearchEntry* entry, gpointer user_data)
 {
+    (void) entry;
     FermionPane* pane = user_data;
     const char* cmd = gtk_editable_get_text(GTK_EDITABLE(pane->entrada));
     char* copy = g_strdup(cmd);
@@ -821,19 +951,26 @@ static void on_search_activate(GtkSearchEntry* entry, gpointer user_data)
         gtk_editable_set_text(GTK_EDITABLE(pane->entrada), "");
         pane_execute(pane, copy);
     }
-
     g_free(copy);
 }
 
-static gboolean on_search_key(
-    GtkEventControllerKey* ctl,
-    guint keyval,
-    guint keycode,
-    GdkModifierType state,
-    gpointer user_data)
+static void on_search_close_clicked(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
+    pane_toggle_search((FermionPane*) user_data, FALSE);
+}
+
+static gboolean on_search_key(GtkEventControllerKey* ctl,
+                              guint keyval,
+                              guint keycode,
+                              GdkModifierType state,
+                              gpointer user_data)
+{
+    (void) ctl;
+    (void) keycode;
     FermionPane* pane = user_data;
-    gboolean ctrl = (state& GDK_CONTROL_MASK) != 0;
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+    gboolean ctrl = (mods & GDK_CONTROL_MASK) != 0;
 
     if (keyval == GDK_KEY_Escape)
     {
@@ -852,7 +989,22 @@ static gboolean on_search_key(
 
 /* ---------- Copiar / Pegar y eventos de teclado ---------- */
 
-static void pane_copy_output_selection(FermionPane* pane)
+static void adjust_terminal_font_size(QuarkFermionPanel* self, int delta)
+{
+    PangoFontDescription* desc = pango_font_description_from_string(
+        quark_config_get_terminal_font(self->cfg));
+    int sz = pango_font_description_get_size(desc) / PANGO_SCALE;
+    if (sz <= 0) sz = 10;
+
+    sz = (delta == 0) ? 10 : CLAMP(sz + delta, 7, 28);
+    pango_font_description_set_size(desc, sz * PANGO_SCALE);
+    char* str = pango_font_description_to_string(desc);
+    quark_config_set_terminal_font(self->cfg, str);
+    g_free(str);
+    pango_font_description_free(desc);
+}
+
+static void pane_copy_selection(FermionPane* pane)
 {
     GtkTextIter start, end;
     if (gtk_text_buffer_get_selection_bounds(pane->buf, &start, &end))
@@ -861,28 +1013,50 @@ static void pane_copy_output_selection(FermionPane* pane)
         GdkClipboard* cb = gtk_widget_get_clipboard(GTK_WIDGET(pane->salida));
         gdk_clipboard_set_text(cb, text);
         g_free(text);
+        return;
+    }
+
+    int s = 0, e = 0;
+    if (gtk_editable_get_selection_bounds(GTK_EDITABLE(pane->entrada), &s, &e))
+    {
+        char* text = gtk_editable_get_chars(GTK_EDITABLE(pane->entrada), s, e);
+        if (text != NULL)
+        {
+            GdkClipboard* cb = gtk_widget_get_clipboard(GTK_WIDGET(pane->entrada));
+            gdk_clipboard_set_text(cb, text);
+            g_free(text);
+        }
     }
 }
 
 static void paste_cb(GObject* src, GAsyncResult* res, gpointer user_data)
 {
-    FermionPane* pane = user_data;
-    char* text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(src), res, NULL);
-    if (text != NULL)
+    GError* err = NULL;
+    char* text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(src), res, &err);
+    if (g_error_matches(err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     {
-        /* Reemplazar saltos por espacios al pegar en una sola línea */
+        g_clear_error(&err);
+        g_free(text);
+        return;
+    }
+    g_clear_error(&err);
+
+    FermionPane* pane = user_data;
+    if (text != NULL && pane != NULL && !pane->panel->disposing)
+    {
         g_strdelimit(text, "\r\n", ' ');
         int pos = gtk_editable_get_position(GTK_EDITABLE(pane->entrada));
         gtk_editable_insert_text(GTK_EDITABLE(pane->entrada), text, -1, &pos);
         gtk_editable_set_position(GTK_EDITABLE(pane->entrada), pos);
-        g_free(text);
     }
+    g_free(text);
 }
 
 static void pane_paste_clipboard(FermionPane* pane)
 {
+    if (pane == NULL || pane->panel->disposing) return;
     GdkClipboard* cb = gtk_widget_get_clipboard(GTK_WIDGET(pane->entrada));
-    gdk_clipboard_read_text_async(cb, NULL, paste_cb, pane);
+    gdk_clipboard_read_text_async(cb, pane->cancellable, paste_cb, pane);
 }
 
 static void on_entry_activate(GtkEntry* e, gpointer user_data)
@@ -897,79 +1071,120 @@ static void on_entry_activate(GtkEntry* e, gpointer user_data)
 static void pane_history_navigate(FermionPane* pane, gboolean up)
 {
     GtkEditable* ed = GTK_EDITABLE(pane->entrada);
-    if (pane->hist->len == 0)
-    {
-        return;
-    }
+    if (pane->hist->len == 0) return;
 
     if (up)
     {
+        if (pane->hist_pos == pane->hist->len)
+        {
+            g_free(pane->hist_draft);
+            pane->hist_draft = g_strdup(gtk_editable_get_text(ed));
+        }
         if (pane->hist_pos > 0)
         {
             pane->hist_pos--;
         }
     }
-    else if (pane->hist_pos < pane->hist->len)
+    else
     {
-        pane->hist_pos++;
+        if (pane->hist_pos < pane->hist->len)
+        {
+            pane->hist_pos++;
+        }
     }
 
     const char* t = pane->hist_pos < pane->hist->len
-    ? g_ptr_array_index(pane->hist, pane->hist_pos)
-    : "";
+        ? g_ptr_array_index(pane->hist, pane->hist_pos)
+        : (pane->hist_draft != NULL ? pane->hist_draft : "");
     gtk_editable_set_text(ed, t);
     gtk_editable_set_position(ed, -1);
 }
 
-static gboolean on_entry_key(
-    GtkEventControllerKey* c,
-    guint keyval,
-    guint keycode,
-    GdkModifierType state,
-    gpointer user_data)
+static gboolean handle_common_shortcuts(FermionPane* pane,
+                                        guint keyval,
+                                        GdkModifierType state,
+                                        gboolean from_output)
 {
-    FermionPane* pane = user_data;
-    GtkEditable* ed = GTK_EDITABLE(pane->entrada);
-    gboolean ctrl = (state& GDK_CONTROL_MASK) != 0;
-    gboolean shift = (state& GDK_SHIFT_MASK) != 0;
-
-    if (keyval == GDK_KEY_Up || keyval == GDK_KEY_Down)
-    {
-        pane_history_navigate(pane, keyval == GDK_KEY_Up);
-        return TRUE;
-    }
-
-    if (ctrl && (keyval == GDK_KEY_r || keyval == GDK_KEY_R))
-    {
-        pane_toggle_search(pane, !gtk_revealer_get_reveal_child(pane->search_rev));
-        return TRUE;
-    }
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+    gboolean ctrl = (mods & GDK_CONTROL_MASK) != 0;
+    gboolean shift = (mods & GDK_SHIFT_MASK) != 0;
 
     if (ctrl && shift && (keyval == GDK_KEY_C || keyval == GDK_KEY_c))
     {
-        pane_copy_output_selection(pane);
+        pane_copy_selection(pane);
         return TRUE;
     }
 
     if (ctrl && shift && (keyval == GDK_KEY_V || keyval == GDK_KEY_v))
     {
+        if (from_output) gtk_widget_grab_focus(GTK_WIDGET(pane->entrada));
         pane_paste_clipboard(pane);
         return TRUE;
     }
 
-    if (ctrl && (keyval == GDK_KEY_c || keyval == GDK_KEY_C)
-        && pane->trabajo != NULL
-        && !gtk_editable_get_selection_bounds(ed, NULL, NULL))
+    if (ctrl && !shift && (keyval == GDK_KEY_r || keyval == GDK_KEY_R))
     {
-        int sig = pane->trabajo->cancelaciones++== 0 ? SIGINT : SIGKILL;
-        kill(-pane->trabajo->pid, sig);
-        pane_mensaje(pane, "^C\n");
+        pane_toggle_search(pane, !gtk_revealer_get_reveal_child(pane->search_rev));
         return TRUE;
     }
 
-    if (ctrl && (keyval == GDK_KEY_l || keyval == GDK_KEY_L))
+    if (ctrl && !shift && (keyval == GDK_KEY_l || keyval == GDK_KEY_L))
     {
         pane_clear(pane);
+        return TRUE;
+    }
+
+    if (ctrl && (keyval == GDK_KEY_plus || keyval == GDK_KEY_equal || keyval == GDK_KEY_KP_Add))
+    {
+        adjust_terminal_font_size(pane->panel, 1);
+        return TRUE;
+    }
+
+    if (ctrl && (keyval == GDK_KEY_minus || keyval == GDK_KEY_KP_Subtract))
+    {
+        adjust_terminal_font_size(pane->panel, -1);
+        return TRUE;
+    }
+
+    if (ctrl && (keyval == GDK_KEY_0 || keyval == GDK_KEY_KP_0))
+    {
+        adjust_terminal_font_size(pane->panel, 0);
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
+static gboolean on_entry_key(GtkEventControllerKey* c,
+                             guint keyval,
+                             guint keycode,
+                             GdkModifierType state,
+                             gpointer user_data)
+{
+    (void) c;
+    (void) keycode;
+    FermionPane* pane = user_data;
+    GtkEditable* ed = GTK_EDITABLE(pane->entrada);
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+    gboolean ctrl = (mods & GDK_CONTROL_MASK) != 0;
+    gboolean shift = (mods & GDK_SHIFT_MASK) != 0;
+
+    if (handle_common_shortcuts(pane, keyval, state, FALSE))
+    {
+        return TRUE;
+    }
+
+    if ((keyval == GDK_KEY_Up || keyval == GDK_KEY_Down) && mods == 0)
+    {
+        pane_history_navigate(pane, keyval == GDK_KEY_Up);
+        return TRUE;
+    }
+
+    if (ctrl && !shift && (keyval == GDK_KEY_c || keyval == GDK_KEY_C)
+        && pane->trabajo != NULL
+        && !gtk_editable_get_selection_bounds(ed, NULL, NULL))
+    {
+        pane_interrupt_job(pane);
         return TRUE;
     }
 
@@ -983,34 +1198,41 @@ static gboolean on_entry_key(
         {
             g_signal_emit(pane->panel, signals[SIG_REQUEST_EDITOR_FOCUS], 0);
         }
-
         return TRUE;
     }
 
     return FALSE;
 }
 
-static gboolean on_output_key(
-    GtkEventControllerKey* c,
-    guint keyval,
-    guint keycode,
-    GdkModifierType state,
-    gpointer user_data)
+static gboolean on_output_key(GtkEventControllerKey* c,
+                              guint keyval,
+                              guint keycode,
+                              GdkModifierType state,
+                              gpointer user_data)
 {
+    (void) c;
+    (void) keycode;
     FermionPane* pane = user_data;
-    gboolean ctrl = (state& GDK_CONTROL_MASK) != 0;
-    gboolean shift = (state& GDK_SHIFT_MASK) != 0;
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+    gboolean ctrl = (mods & GDK_CONTROL_MASK) != 0;
+    gboolean shift = (mods & GDK_SHIFT_MASK) != 0;
 
-    if (ctrl && shift && (keyval == GDK_KEY_C || keyval == GDK_KEY_c))
+    if (handle_common_shortcuts(pane, keyval, state, TRUE))
     {
-        pane_copy_output_selection(pane);
         return TRUE;
     }
 
-    if (ctrl && shift && (keyval == GDK_KEY_V || keyval == GDK_KEY_v))
+    if (ctrl && !shift && (keyval == GDK_KEY_c || keyval == GDK_KEY_C)
+        && pane->trabajo != NULL
+        && !gtk_text_buffer_get_has_selection(pane->buf))
+    {
+        pane_interrupt_job(pane);
+        return TRUE;
+    }
+
+    if (keyval == GDK_KEY_Escape)
     {
         gtk_widget_grab_focus(GTK_WIDGET(pane->entrada));
-        pane_paste_clipboard(pane);
         return TRUE;
     }
 
@@ -1019,7 +1241,9 @@ static gboolean on_output_key(
 
 static void on_pane_focus_enter(GtkEventControllerFocus* ctl, gpointer user_data)
 {
+    (void) ctl;
     FermionPane* pane = user_data;
+    if (pane->panel->disposing) return;
     fermion_set_active_pane(pane->panel, pane);
 }
 
@@ -1032,6 +1256,7 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
     pane->tab = tab;
     pane->cwd = g_strdup(cwd != NULL ? cwd : g_get_home_dir());
     pane->hist = g_ptr_array_new_with_free_func(g_free);
+    pane->cancellable = g_cancellable_new();
 
     pane->widget = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_hexpand(pane->widget, TRUE);
@@ -1041,7 +1266,7 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
     /* Barra de búsqueda Ctrl+R en GtkRevealer */
     pane->search_rev = GTK_REVEALER(gtk_revealer_new());
     gtk_revealer_set_transition_type(pane->search_rev, GTK_REVEALER_TRANSITION_TYPE_SLIDE_DOWN);
-    gtk_revealer_set_transition_duration(pane->search_rev, 200);
+    gtk_revealer_set_transition_duration(pane->search_rev, 160);
 
     GtkWidget* sbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_add_css_class(sbox, "fermion-search-bar");
@@ -1055,8 +1280,9 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
 
     GtkWidget* sclose = gtk_button_new_from_icon_name("window-close-symbolic");
     gtk_button_set_has_frame(GTK_BUTTON(sclose), FALSE);
-    g_signal_connect_swapped(sclose, "clicked", G_CALLBACK(gtk_revealer_set_reveal_child),
-                             pane->search_rev);
+    gtk_widget_set_focus_on_click(sclose, FALSE);
+    gtk_widget_set_tooltip_text(sclose, "Cerrar búsqueda (Esc)");
+    g_signal_connect(sclose, "clicked", G_CALLBACK(on_search_close_clicked), pane);
 
     gtk_box_append(GTK_BOX(sbox), slbl);
     gtk_box_append(GTK_BOX(sbox), GTK_WIDGET(pane->search_entry));
@@ -1077,17 +1303,17 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
     gtk_widget_set_vexpand(scr, TRUE);
     gtk_widget_set_hexpand(scr, TRUE);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scr), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(scr), 90);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(scr), 80);
 
     pane->salida = GTK_TEXT_VIEW(gtk_text_view_new());
     gtk_text_view_set_editable(pane->salida, FALSE);
     gtk_text_view_set_cursor_visible(pane->salida, FALSE);
     gtk_text_view_set_monospace(pane->salida, TRUE);
     gtk_text_view_set_wrap_mode(pane->salida, GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_left_margin(pane->salida, 12);
-    gtk_text_view_set_right_margin(pane->salida, 12);
-    gtk_text_view_set_top_margin(pane->salida, 8);
-    gtk_text_view_set_bottom_margin(pane->salida, 8);
+    gtk_text_view_set_left_margin(pane->salida, 10);
+    gtk_text_view_set_right_margin(pane->salida, 10);
+    gtk_text_view_set_top_margin(pane->salida, 6);
+    gtk_text_view_set_bottom_margin(pane->salida, 6);
     gtk_widget_add_css_class(GTK_WIDGET(pane->salida), "fermion-salida");
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scr), GTK_WIDGET(pane->salida));
     gtk_box_append(GTK_BOX(pane->widget), scr);
@@ -1119,7 +1345,7 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
 
     pane->entrada = GTK_ENTRY(gtk_entry_new());
     gtk_widget_set_hexpand(GTK_WIDGET(pane->entrada), TRUE);
-    gtk_entry_set_placeholder_text(pane->entrada, "Escribe una orden (Ctrl+R historial)…");
+    gtk_entry_set_placeholder_text(pane->entrada, "Orden (Ctrl+R historial · Ctrl+L limpiar)…");
     gtk_widget_add_css_class(GTK_WIDGET(pane->entrada), "fermion-entrada");
     gtk_widget_add_css_class(GTK_WIDGET(pane->entrada), "monospace");
 
@@ -1143,51 +1369,37 @@ static FermionPane* fermion_pane_new(QuarkFermionPanel* panel, FermionTab* tab, 
     gtk_widget_add_controller(GTK_WIDGET(pane->salida), focus2);
 
     pane_refresh_prompt(pane);
-    pane_mensaje(pane, "Fermion · Ctrl+R buscar historial · Ctrl+L limpiar · exit cerrar\n");
+    pane_mensaje(pane, "Fermion · Ctrl+R buscar · Ctrl+L limpiar · Ctrl++/− tamaño\n");
 
     return pane;
 }
 
-static void fermion_pane_free(FermionPane* pane)
+static void fermion_pane_free(FermionPane* pane, gboolean async_reap)
 {
-    if (pane == NULL)
+    if (pane == NULL) return;
+
+    if (pane->cancellable != NULL)
     {
-        return;
+        g_cancellable_cancel(pane->cancellable);
+        g_clear_object(&pane->cancellable);
     }
 
     if (pane->trabajo != NULL)
     {
-        if (pane->trabajo->fuente != 0)
-        {
-            g_source_remove(pane->trabajo->fuente);
-            pane->trabajo->fuente = 0;
-        }
-
-        if (pane->trabajo->child_watch != 0)
-        {
-            g_source_remove(pane->trabajo->child_watch);
-            pane->trabajo->child_watch = 0;
-        }
-
-        kill(-pane->trabajo->pid, SIGTERM);
-        close(pane->trabajo->fd);
-        g_string_free(pane->trabajo->pend, TRUE);
-        g_free(pane->trabajo);
+        trabajo_terminar_y_liberar(pane->trabajo, async_reap);
         pane->trabajo = NULL;
     }
 
     g_free(pane->cwd);
     g_free(pane->cwd_previo);
+    g_free(pane->hist_draft);
     g_clear_pointer(&pane->hist, g_ptr_array_unref);
     g_free(pane);
 }
 
 static void fermion_set_active_pane(QuarkFermionPanel* self, FermionPane* pane)
 {
-    if (self->active_pane == pane)
-    {
-        return;
-    }
+    if (self->disposing || self->active_pane == pane) return;
 
     if (self->active_pane != NULL && self->active_pane->widget != NULL)
     {
@@ -1206,10 +1418,7 @@ static void fermion_set_active_pane(QuarkFermionPanel* self, FermionPane* pane)
 
 static void fermion_select_tab(QuarkFermionPanel* self, FermionTab* tab)
 {
-    if (tab == NULL)
-    {
-        return;
-    }
+    if (self->disposing || tab == NULL) return;
 
     self->active_tab = tab;
 
@@ -1236,12 +1445,14 @@ static void fermion_select_tab(QuarkFermionPanel* self, FermionTab* tab)
 
 static void on_tab_btn_clicked(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     FermionTab* tab = user_data;
     fermion_select_tab(tab->panel, tab);
 }
 
 static void on_tab_close_clicked(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     FermionTab* tab = user_data;
     fermion_close_tab(tab->panel, tab);
 }
@@ -1250,16 +1461,15 @@ static FermionTab* fermion_create_tab(QuarkFermionPanel* self, const char* initi
 {
     FermionTab* tab = g_new0(FermionTab, 1);
     tab->panel = self;
-    tab->id =++self->next_tab_id;
+    tab->id = ++self->next_tab_id;
     tab->panes = g_ptr_array_new();
     tab->container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_hexpand(tab->container, TRUE);
     gtk_widget_set_vexpand(tab->container, TRUE);
 
-    const char* cwd = initial_cwd != NULL ? initial_cwd : g_get_current_dir();
-    char* free_cwd = initial_cwd == NULL ? g_strdup(cwd) : NULL;
-    FermionPane* pane = fermion_pane_new(self, tab, free_cwd != NULL ? free_cwd : cwd);
-    g_free(free_cwd);
+    char* fallback_cwd = initial_cwd == NULL ? g_get_current_dir() : NULL;
+    FermionPane* pane = fermion_pane_new(self, tab, initial_cwd != NULL ? initial_cwd : fallback_cwd);
+    g_free(fallback_cwd);
 
     g_ptr_array_add(tab->panes, pane);
     tab->last_pane = pane;
@@ -1268,12 +1478,14 @@ static FermionTab* fermion_create_tab(QuarkFermionPanel* self, const char* initi
     /* Pill tab en la cabecera */
     tab->tab_chip = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
     tab->tab_btn = gtk_button_new();
+    gtk_widget_set_focus_on_click(tab->tab_btn, FALSE);
     gtk_widget_add_css_class(tab->tab_btn, "fermion-tab-pill");
 
-    GtkWidget* inner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget* inner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     tab->tab_lbl = gtk_label_new("");
     GtkWidget* close_btn = gtk_button_new_from_icon_name("window-close-symbolic");
     gtk_button_set_has_frame(GTK_BUTTON(close_btn), FALSE);
+    gtk_widget_set_focus_on_click(close_btn, FALSE);
     gtk_widget_add_css_class(close_btn, "fermion-icon-btn");
     gtk_widget_set_tooltip_text(close_btn, "Cerrar sesión");
 
@@ -1296,6 +1508,8 @@ static FermionTab* fermion_create_tab(QuarkFermionPanel* self, const char* initi
 
 static void fermion_close_tab(QuarkFermionPanel* self, FermionTab* tab)
 {
+    if (self->disposing || tab == NULL) return;
+
     if (self->tabs->len <= 1)
     {
         g_signal_emit(self, signals[SIG_REQUEST_HIDE], 0);
@@ -1307,17 +1521,33 @@ static void fermion_close_tab(QuarkFermionPanel* self, FermionTab* tab)
     {
         self->active_pane = NULL;
     }
+    if (was_active)
+    {
+        self->active_tab = NULL;
+    }
+
+    /* Detener trabajos antes de desmontar widgets para evitar señales tardías */
+    for (guint i = 0; i < tab->panes->len; i++)
+    {
+        FermionPane* p = g_ptr_array_index(tab->panes, i);
+        if (p->cancellable != NULL) g_cancellable_cancel(p->cancellable);
+        if (p->trabajo != NULL)
+        {
+            trabajo_terminar_y_liberar(p->trabajo, TRUE);
+            p->trabajo = NULL;
+        }
+    }
+
+    g_ptr_array_remove(self->tabs, tab);
+    gtk_box_remove(GTK_BOX(self->tabs_box), tab->tab_chip);
+    gtk_stack_remove(self->stack, tab->container);
 
     for (guint i = 0; i < tab->panes->len; i++)
     {
-        fermion_pane_free(g_ptr_array_index(tab->panes, i));
+        fermion_pane_free(g_ptr_array_index(tab->panes, i), TRUE);
     }
 
     g_ptr_array_free(tab->panes, TRUE);
-
-    gtk_box_remove(GTK_BOX(self->tabs_box), tab->tab_chip);
-    gtk_stack_remove(self->stack, tab->container);
-    g_ptr_array_remove(self->tabs, tab);
     g_free(tab);
 
     if (was_active && self->tabs->len > 0)
@@ -1329,15 +1559,13 @@ static void fermion_close_tab(QuarkFermionPanel* self, FermionTab* tab)
 static void fermion_split_active(QuarkFermionPanel* self, GtkOrientation orientation)
 {
     FermionPane* orig = self->active_pane;
-    if (orig == NULL)
-    {
-        return;
-    }
+    if (self->disposing || orig == NULL) return;
 
     FermionTab* tab = orig->tab;
-
     GtkWidget* orig_w = orig->widget;
     GtkWidget* parent = gtk_widget_get_parent(orig_w);
+    if (parent == NULL) return;
+
     gboolean was_start = FALSE;
 
     g_object_ref(orig_w);
@@ -1395,24 +1623,28 @@ static void fermion_split_active(QuarkFermionPanel* self, GtkOrientation orienta
 
 static void fermion_close_pane(QuarkFermionPanel* self, FermionPane* pane)
 {
-    if (pane == NULL || pane->tab->panes->len <= 1)
-    {
-        return;
-    }
+    if (self->disposing || pane == NULL || pane->tab->panes->len <= 1) return;
 
     FermionTab* tab = pane->tab;
-
     GtkWidget* pw = pane->widget;
     GtkWidget* parent = gtk_widget_get_parent(pw);
-    if (!GTK_IS_PANED(parent))
+    if (!GTK_IS_PANED(parent)) return;
+
+    if (pane->cancellable != NULL) g_cancellable_cancel(pane->cancellable);
+    if (pane->trabajo != NULL)
     {
-        return;
+        trabajo_terminar_y_liberar(pane->trabajo, TRUE);
+        pane->trabajo = NULL;
     }
+
+    g_ptr_array_remove(tab->panes, pane);
+    if (self->active_pane == pane) self->active_pane = NULL;
+    if (tab->last_pane == pane) tab->last_pane = NULL;
 
     GtkPaned* pp = GTK_PANED(parent);
     GtkWidget* sibling = (gtk_paned_get_start_child(pp) == pw)
-    ? gtk_paned_get_end_child(pp)
-    : gtk_paned_get_start_child(pp);
+        ? gtk_paned_get_end_child(pp)
+        : gtk_paned_get_start_child(pp);
 
     g_object_ref(sibling);
     gtk_paned_set_start_child(pp, NULL);
@@ -1431,31 +1663,28 @@ static void fermion_close_pane(QuarkFermionPanel* self, FermionPane* pane)
             gtk_paned_set_end_child(gp, sibling);
         }
     }
-    else
+    else if (GTK_IS_BOX(grand))
     {
         gtk_box_remove(GTK_BOX(grand), parent);
         gtk_box_append(GTK_BOX(grand), sibling);
     }
 
     g_object_unref(sibling);
+    fermion_pane_free(pane, TRUE);
 
-    g_ptr_array_remove(tab->panes, pane);
-    if (self->active_pane == pane)
+    if (tab->panes->len > 0)
     {
-        self->active_pane = NULL;
+        FermionPane* next = g_ptr_array_index(tab->panes, 0);
+        fermion_set_active_pane(self, next);
+        gtk_widget_grab_focus(GTK_WIDGET(next->entrada));
     }
-
-    fermion_pane_free(pane);
-
-    FermionPane* next = g_ptr_array_index(tab->panes, 0);
-    fermion_set_active_pane(self, next);
-    gtk_widget_grab_focus(GTK_WIDGET(next->entrada));
 }
 
 /* ---------- Botones de cabecera ---------- */
 
 static void on_new_tab(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkFermionPanel* self = user_data;
     const char* cwd = self->active_pane != NULL ? self->active_pane->cwd : NULL;
     fermion_create_tab(self, cwd);
@@ -1463,22 +1692,36 @@ static void on_new_tab(GtkButton* b, gpointer user_data)
 
 static void on_split_h(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     fermion_split_active(QUARK_FERMION_PANEL(user_data), GTK_ORIENTATION_HORIZONTAL);
 }
 
 static void on_split_v(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     fermion_split_active(QUARK_FERMION_PANEL(user_data), GTK_ORIENTATION_VERTICAL);
 }
 
 static void on_close_pane_btn(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkFermionPanel* self = user_data;
     fermion_close_pane(self, self->active_pane);
 }
 
+static void on_stop_btn(GtkButton* b, gpointer user_data)
+{
+    (void) b;
+    QuarkFermionPanel* self = user_data;
+    if (self->active_pane != NULL && self->active_pane->trabajo != NULL)
+    {
+        pane_interrupt_job(self->active_pane);
+    }
+}
+
 static void on_search_btn(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkFermionPanel* self = user_data;
     if (self->active_pane != NULL)
     {
@@ -1487,36 +1730,9 @@ static void on_search_btn(GtkButton* b, gpointer user_data)
     }
 }
 
-static void adjust_terminal_font_size(QuarkFermionPanel* self, int delta)
-{
-    PangoFontDescription* desc = pango_font_description_from_string(
-        quark_config_get_terminal_font(self->cfg));
-    int sz = pango_font_description_get_size(desc) / PANGO_SCALE;
-    if (sz <= 0)
-    {
-        sz = 10;
-    }
-
-    sz = CLAMP(sz + delta, 7, 28);
-    pango_font_description_set_size(desc, sz* PANGO_SCALE);
-    char* str = pango_font_description_to_string(desc);
-    quark_config_set_terminal_font(self->cfg, str);
-    g_free(str);
-    pango_font_description_free(desc);
-}
-
-static void on_zoom_in(GtkButton* b, gpointer user_data)
-{
-    adjust_terminal_font_size(QUARK_FERMION_PANEL(user_data), 1);
-}
-
-static void on_zoom_out(GtkButton* b, gpointer user_data)
-{
-    adjust_terminal_font_size(QUARK_FERMION_PANEL(user_data), -1);
-}
-
 static void on_clear_btn(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     QuarkFermionPanel* self = user_data;
     if (self->active_pane != NULL)
     {
@@ -1527,21 +1743,22 @@ static void on_clear_btn(GtkButton* b, gpointer user_data)
 
 static void on_run_file_dir_btn(GtkButton* b, gpointer user_data)
 {
+    (void) b;
     g_signal_emit(QUARK_FERMION_PANEL(user_data), signals[SIG_REQUEST_RUN_IN_FILE_DIR], 0);
 }
 
 static void on_theme_changed(QuarkThemeManager* tm, gpointer user_data)
 {
+    (void) tm;
     panel_apply_colors_all(QUARK_FERMION_PANEL(user_data));
 }
 
 /* ---------- GObject lifecycle ---------- */
 
-static GtkWidget* make_header_btn(
-    const char* icon,
-    const char* tooltip,
-    GCallback cb,
-    gpointer ud)
+static GtkWidget* make_header_btn(const char* icon,
+                                  const char* tooltip,
+                                  GCallback cb,
+                                  gpointer ud)
 {
     GtkWidget* btn = gtk_button_new_from_icon_name(icon);
     gtk_button_set_has_frame(GTK_BUTTON(btn), FALSE);
@@ -1552,14 +1769,18 @@ static GtkWidget* make_header_btn(
     {
         g_signal_connect(btn, "clicked", cb, ud);
     }
-
     return btn;
 }
 
 static void quark_fermion_panel_dispose(GObject* obj)
 {
     QuarkFermionPanel* self = QUARK_FERMION_PANEL(obj);
+    self->disposing = TRUE;
+    self->active_pane = NULL;
+    self->active_tab = NULL;
+
     quark_fermion_panel_shutdown(self);
+
     G_OBJECT_CLASS(quark_fermion_panel_parent_class)->dispose(obj);
 }
 
@@ -1573,9 +1794,8 @@ static void quark_fermion_panel_finalize(GObject* obj)
             FermionTab* tab = g_ptr_array_index(self->tabs, i);
             for (guint j = 0; j < tab->panes->len; j++)
             {
-                fermion_pane_free(g_ptr_array_index(tab->panes, j));
+                fermion_pane_free(g_ptr_array_index(tab->panes, j), FALSE);
             }
-
             g_ptr_array_free(tab->panes, TRUE);
             g_free(tab);
         }
@@ -1613,15 +1833,15 @@ static void quark_fermion_panel_init(QuarkFermionPanel* self)
     gtk_orientable_set_orientation(GTK_ORIENTABLE(self), GTK_ORIENTATION_VERTICAL);
     gtk_widget_add_css_class(GTK_WIDGET(self), "fermion");
 
-    /* Cabecera Material You */
-    GtkWidget* hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    /* Cabecera sobria y compacta */
+    GtkWidget* hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(hdr, "fermion-cabecera");
 
     GtkWidget* title = gtk_label_new("FERMION");
     gtk_widget_add_css_class(title, "fermion-titulo");
     gtk_box_append(GTK_BOX(hdr), title);
 
-    self->tabs_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    self->tabs_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
     gtk_widget_add_css_class(self->tabs_box, "fermion-tabs-bar");
     gtk_box_append(GTK_BOX(hdr), self->tabs_box);
 
@@ -1646,6 +1866,13 @@ static void quark_fermion_panel_init(QuarkFermionPanel* self)
     gtk_widget_add_css_class(GTK_WIDGET(self->status_badge), "idle");
     gtk_box_append(GTK_BOX(hdr), GTK_WIDGET(self->status_badge));
 
+    self->btn_stop = make_header_btn("process-stop-symbolic",
+                                     "Interrumpir proceso (Ctrl+C: SIGINT / SIGTERM / SIGKILL)",
+                                     G_CALLBACK(on_stop_btn), self);
+    gtk_widget_add_css_class(self->btn_stop, "fermion-stop-btn");
+    gtk_widget_set_visible(self->btn_stop, FALSE);
+    gtk_box_append(GTK_BOX(hdr), self->btn_stop);
+
     gtk_box_append(GTK_BOX(hdr),
                    make_header_btn("folder-symbolic", "Ir al directorio del archivo actual",
                                    G_CALLBACK(on_run_file_dir_btn), self));
@@ -1663,10 +1890,6 @@ static void quark_fermion_panel_init(QuarkFermionPanel* self)
     gtk_widget_set_visible(self->btn_close_pane, FALSE);
     gtk_box_append(GTK_BOX(hdr), self->btn_close_pane);
 
-    gtk_box_append(GTK_BOX(hdr), make_header_btn("zoom-out-symbolic", "Reducir fuente",
-                                                 G_CALLBACK(on_zoom_out), self));
-    gtk_box_append(GTK_BOX(hdr), make_header_btn("zoom-in-symbolic", "Aumentar fuente",
-                                                 G_CALLBACK(on_zoom_in), self));
     gtk_box_append(GTK_BOX(hdr), make_header_btn("edit-clear-all-symbolic", "Limpiar salida (Ctrl+L)",
                                                  G_CALLBACK(on_clear_btn), self));
 
@@ -1679,7 +1902,7 @@ static void quark_fermion_panel_init(QuarkFermionPanel* self)
 
     self->stack = GTK_STACK(gtk_stack_new());
     gtk_stack_set_transition_type(self->stack, GTK_STACK_TRANSITION_TYPE_CROSSFADE);
-    gtk_stack_set_transition_duration(self->stack, 180);
+    gtk_stack_set_transition_duration(self->stack, 150);
     gtk_widget_set_vexpand(GTK_WIDGET(self->stack), TRUE);
     gtk_widget_set_hexpand(GTK_WIDGET(self->stack), TRUE);
     gtk_box_append(GTK_BOX(self), GTK_WIDGET(self->stack));
@@ -1699,14 +1922,13 @@ GtkWidget* quark_fermion_panel_new(void)
 void quark_fermion_panel_set_cwd(QuarkFermionPanel* self, GFile* dir)
 {
     g_return_if_fail(QUARK_IS_FERMION_PANEL(self) && G_IS_FILE(dir));
+    if (self->disposing) return;
+
     char* path = g_file_get_path(dir);
-    if (path == NULL)
-    {
-        return;
-    }
+    if (path == NULL) return;
 
     FermionPane* p = self->active_pane;
-    if (p != NULL && g_strcmp0(p->cwd, path) != 0)
+    if (p != NULL && p->trabajo == NULL && g_strcmp0(p->cwd, path) != 0)
     {
         g_free(p->cwd_previo);
         p->cwd_previo = p->cwd;
@@ -1722,16 +1944,15 @@ void quark_fermion_panel_set_cwd(QuarkFermionPanel* self, GFile* dir)
 void quark_fermion_panel_run_in_dir(QuarkFermionPanel* self, GFile* dir, const char* command)
 {
     g_return_if_fail(QUARK_IS_FERMION_PANEL(self));
+    if (self->disposing) return;
+
     if (dir != NULL)
     {
         quark_fermion_panel_set_cwd(self, dir);
     }
 
     FermionPane* p = self->active_pane;
-    if (p == NULL)
-    {
-        return;
-    }
+    if (p == NULL) return;
 
     if (command != NULL && command[0] != '\0')
     {
@@ -1746,6 +1967,7 @@ void quark_fermion_panel_run_in_dir(QuarkFermionPanel* self, GFile* dir, const c
 void quark_fermion_panel_focus_input(QuarkFermionPanel* self)
 {
     g_return_if_fail(QUARK_IS_FERMION_PANEL(self));
+    if (self->disposing) return;
     if (self->active_pane != NULL)
     {
         gtk_widget_grab_focus(GTK_WIDGET(self->active_pane->entrada));
@@ -1755,10 +1977,7 @@ void quark_fermion_panel_focus_input(QuarkFermionPanel* self)
 void quark_fermion_panel_shutdown(QuarkFermionPanel* self)
 {
     g_return_if_fail(QUARK_IS_FERMION_PANEL(self));
-    if (self->tabs == NULL)
-    {
-        return;
-    }
+    if (self->tabs == NULL) return;
 
     for (guint i = 0; i < self->tabs->len; i++)
     {
@@ -1766,9 +1985,14 @@ void quark_fermion_panel_shutdown(QuarkFermionPanel* self)
         for (guint j = 0; j < tab->panes->len; j++)
         {
             FermionPane* pane = g_ptr_array_index(tab->panes, j);
+            if (pane->cancellable != NULL)
+            {
+                g_cancellable_cancel(pane->cancellable);
+            }
             if (pane->trabajo != NULL)
             {
-                kill(-pane->trabajo->pid, SIGTERM);
+                trabajo_terminar_y_liberar(pane->trabajo, FALSE);
+                pane->trabajo = NULL;
             }
         }
     }

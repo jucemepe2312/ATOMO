@@ -42,7 +42,7 @@
       <description>Color hexadecimal base para generar la paleta dinámica.</description>
     </key>
     <key name="ui-density" enum="julio.github.quark.UiDensity">
-      <default>'expressive'</default>
+      <default>'comfortable'</default>
       <summary>Densidad de la interfaz</summary>
       <description>Ajusta márgenes y espaciados basados en la cuadrícula de 4px/8px.</description>
     </key>

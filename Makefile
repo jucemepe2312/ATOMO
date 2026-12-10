@@ -40,15 +40,12 @@ atomo: src/launcher.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/atomo
 
 quark: $(QUARK_SRCS) quark/data/schemas/gschemas.compiled | $(BINDIR)
-	$(CC) $(CFLAGS) -Wno-unused-parameter -Iquark/src \
-	-DQUARK_DATADIR=\"/usr/local/share/atomo/quark/data\" \
-	$(QUARK_SRCS) -o $(BINDIR)/quark $(GTK4) $(GSV) $(ADWAITA) -lm
-
+	$(CC) $(CFLAGS) -Wno-unused-parameter -Iquark/src -DQUARK_DATADIR=\"/usr/local/share/atomo/quark/data\" $(QUARK_SRCS) -o $(BINDIR)/quark $(GTK4) $(GSV) $(ADWAITA) -lm
 quark/data/schemas/gschemas.compiled: quark/data/schemas/julio.github.quark.gschema.xml
 	@command -v glib-compile-schemas >/dev/null 2>&1 && glib-compile-schemas quark/data/schemas || true
 
 neutron: neutron/src/neutrontui.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron $(shell pkg-config --cflags --libs openssl)
 
 electron: electron/src/electron.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/electron
@@ -89,6 +86,7 @@ install: all
 	install -d $(DESTDIR)/usr/share/glib-2.0/schemas
 	install -m 644 quark/data/schemas/julio.github.quark.gschema.xml $(DESTDIR)/usr/share/glib-2.0/schemas/
 	glib-compile-schemas $(DESTDIR)/usr/share/glib-2.0/schemas/
+	install -Dm644 quark/data/quark.desktop $(DESTDIR)$(PREFIX)/share/applications/julio.github.quark.desktop
 
 	@echo "¡Instalación completa! Prueba con: atomo"
 # --- Limpieza ---

@@ -9,6 +9,7 @@
   const distroPanels = document.querySelectorAll('[data-distro-panel]');
   const snackbar = document.getElementById('snackbar');
   const snackbarText = document.getElementById('snackbar-text');
+  
 
   let snackbarTimer = null;
 

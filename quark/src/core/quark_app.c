@@ -39,6 +39,7 @@ static void on_startup(GApplication* app, gpointer user_data)
 
 static void on_activate(GApplication* app, gpointer user_data)
 {
+    (void) app;
     AppState* st = user_data;
     if (st->win_ctx != NULL)
     {
@@ -49,6 +50,8 @@ static void on_activate(GApplication* app, gpointer user_data)
 
 static void on_open(GApplication* app, GFile** files, gint n_files, const gchar* hint, gpointer user_data)
 {
+    (void) app;
+    (void) hint;
     AppState* st = user_data;
     if (st->win_ctx == NULL) return;
 

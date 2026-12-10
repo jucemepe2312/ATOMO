@@ -1,5 +1,5 @@
 /*
- * quark.css - Reglas de componentes Material You Expressive para Quark (GTK 4.10+).
+ * quark.css - Interfaz Material 3 sobria y compacta para Quark (GTK 4.10+).
  * Todos los colores provienen de los tokens @md_sys_color_* cargados por theme_manager.
  */
 
@@ -9,101 +9,126 @@
     color: @md_sys_color_on_surface;
 }
 
-/* ---------- HeaderBar Material You Expressive ---------- */
+/* ---------- HeaderBar Material 3 sobria ---------- */
 .quark-window headerbar {
     background: @md_sys_color_surface_container;
     color: @md_sys_color_on_surface;
-    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.65);
     box-shadow: none;
-    min-height: 48px;
-    padding: 4px 8px;
+    min-height: 38px;
+    padding: 3px 8px;
 }
 
 .quark-window.m3-density-compact headerbar {
-    min-height: 40px;
+    min-height: 34px;
     padding: 2px 6px;
 }
 
 .quark-window.m3-density-expressive headerbar {
-    min-height: 52px;
-    padding: 6px 10px;
+    min-height: 44px;
+    padding: 4px 10px;
 }
 
 .quark-window headerbar button,
 .quark-window headerbar menubutton > button {
     background: transparent;
     color: @md_sys_color_on_surface_variant;
-    border: none;
+    border: 1px solid transparent;
     box-shadow: none;
-    border-radius: 9999px;
-    min-height: 34px;
-    min-width: 34px;
-    padding: 4px 10px;
-    margin: 0 2px;
-    transition: background 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
-                color 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    border-radius: 8px;
+    min-height: 28px;
+    min-width: 28px;
+    padding: 2px 6px;
+    margin: 0 1px;
+    transition: background 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                border-color 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                color 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+.quark-window.m3-density-compact headerbar button,
+.quark-window.m3-density-compact headerbar menubutton > button {
+    min-height: 26px;
+    min-width: 26px;
+    padding: 1px 5px;
+}
+
+.quark-window.m3-density-expressive headerbar button,
+.quark-window.m3-density-expressive headerbar menubutton > button {
+    min-height: 30px;
+    min-width: 30px;
+    padding: 3px 8px;
 }
 
 .quark-window headerbar button:hover,
 .quark-window headerbar menubutton > button:hover {
     background: @m3_state_hover;
+    border-color: alpha(@md_sys_color_outline_variant, 0.45);
     color: @md_sys_color_on_surface;
 }
 
 .quark-window headerbar button:active,
 .quark-window headerbar button:checked,
 .quark-window headerbar menubutton > button:checked {
-    background: @md_sys_color_primary_container;
-    color: @md_sys_color_on_primary_container;
+    background: @md_sys_color_secondary_container;
+    border-color: alpha(@md_sys_color_outline_variant, 0.55);
+    color: @md_sys_color_on_secondary_container;
 }
 
 .quark-window headerbar button:focus-visible {
     outline: 2px solid @md_sys_color_primary;
-    outline-offset: 2px;
+    outline-offset: 1px;
 }
 
 .quark-window headerbar button.quark-primary-action {
-    background: @md_sys_color_tertiary_container;
-    color: @md_sys_color_on_tertiary_container;
+    background: @md_sys_color_primary_container;
+    color: @md_sys_color_on_primary_container;
+    border-color: alpha(@md_sys_color_primary, 0.30);
 }
 
 .quark-window headerbar button.quark-primary-action:hover {
-    background: mix(@md_sys_color_tertiary_container, @md_sys_color_on_tertiary_container, 0.10);
+    background: mix(@md_sys_color_primary_container, @md_sys_color_on_primary_container, 0.08);
+    border-color: alpha(@md_sys_color_primary, 0.50);
 }
 
-/* ---------- Panel lateral (Explorador en contenedor tonal) ---------- */
+/* ---------- Panel lateral (Explorador en contenedor tonal bajo) ---------- */
 .quark-sidebar {
     background-color: @md_sys_color_surface_container_low;
-    border-right: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    border-right: 1px solid alpha(@md_sys_color_outline_variant, 0.65);
 }
 
 .quark-sidebar-header {
-    padding: 10px 8px 8px 16px;
+    padding: 6px 8px 6px 12px;
     border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.45);
 }
 
 .quark-window.m3-density-compact .quark-sidebar-header {
-    padding: 6px 6px 6px 12px;
+    padding: 4px 6px 4px 10px;
+}
+
+.quark-window.m3-density-expressive .quark-sidebar-header {
+    padding: 8px 10px 8px 14px;
 }
 
 .quark-sidebar-header label {
     color: @md_sys_color_on_surface_variant;
-    font-size: 0.74em;
+    font-size: 0.72em;
     font-weight: 700;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
 }
 
 .quark-sidebar-header button {
-    min-width: 30px;
-    min-height: 30px;
+    min-width: 28px;
+    min-height: 28px;
     padding: 0;
-    border-radius: 9999px;
+    border-radius: 8px;
+    border: 1px solid transparent;
     color: @md_sys_color_on_surface_variant;
-    transition: background 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    transition: background 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 .quark-sidebar-header button:hover {
     background: @m3_state_hover;
+    border-color: alpha(@md_sys_color_outline_variant, 0.45);
     color: @md_sys_color_on_surface;
 }
 
@@ -114,20 +139,26 @@
 }
 
 .quark-sidebar listview {
-    padding: 8px 4px;
+    padding: 4px;
 }
 
 .quark-sidebar listview > row {
-    border-radius: 12px;
-    margin: 2px 6px;
-    padding: 4px 8px;
-    transition: background 180ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    border-radius: 8px;
+    margin: 1px 4px;
+    padding: 3px 6px;
+    transition: background 140ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 .quark-window.m3-density-compact .quark-sidebar listview > row {
+    border-radius: 6px;
+    margin: 1px 2px;
+    padding: 2px 5px;
+}
+
+.quark-window.m3-density-expressive .quark-sidebar listview > row {
     border-radius: 10px;
-    margin: 1px 4px;
-    padding: 2px 6px;
+    margin: 2px 6px;
+    padding: 4px 8px;
 }
 
 .quark-sidebar listview > row:hover {
@@ -148,30 +179,41 @@
     color: @md_sys_color_on_secondary_container;
 }
 
-/* ---------- Pestañas del editor (Cápsulas flotantes M3) ---------- */
+/* ---------- Pestañas del editor ---------- */
 .quark-window notebook.quark-editor-nb > header {
     background: @md_sys_color_surface_container_low;
     border: none;
-    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.45);
-    padding: 6px 8px;
+    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    padding: 4px 6px;
     box-shadow: none;
 }
 
 .quark-window.m3-density-compact notebook.quark-editor-nb > header {
-    padding: 3px 6px;
+    padding: 2px 4px;
+}
+
+.quark-window.m3-density-expressive notebook.quark-editor-nb > header {
+    padding: 5px 8px;
 }
 
 .quark-window notebook.quark-editor-nb > header > tabs > tab {
     background: transparent;
     color: @md_sys_color_on_surface_variant;
-    border: none;
+    border: 1px solid transparent;
     box-shadow: none;
-    border-radius: 12px;
-    padding: 5px 12px;
-    margin: 0 3px;
-    min-height: 30px;
-    transition: background 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
-                color 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    border-radius: 8px;
+    padding: 2px 8px;
+    margin: 0 2px;
+    min-height: 28px;
+    font-size: 0.9em;
+    transition: background 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                border-color 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                color 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+.quark-window.m3-density-compact notebook.quark-editor-nb > header > tabs > tab {
+    min-height: 25px;
+    padding: 1px 7px;
 }
 
 .quark-window notebook.quark-editor-nb > header > tabs > tab:hover {
@@ -182,6 +224,7 @@
 .quark-window notebook.quark-editor-nb > header > tabs > tab:checked {
     background: @md_sys_color_primary_container;
     color: @md_sys_color_on_primary_container;
+    border-color: alpha(@md_sys_color_primary, 0.28);
     font-weight: 600;
     box-shadow: none;
 }
@@ -190,14 +233,14 @@
     background: transparent;
     border: none;
     box-shadow: none;
-    min-width: 20px;
-    min-height: 20px;
+    min-width: 18px;
+    min-height: 18px;
     padding: 0;
-    margin-left: 8px;
-    border-radius: 9999px;
+    margin-left: 6px;
+    border-radius: 6px;
     color: inherit;
-    opacity: 0.75;
-    transition: background 180ms ease, opacity 180ms ease;
+    opacity: 0.72;
+    transition: background 140ms ease, opacity 140ms ease;
 }
 
 .quark-window notebook.quark-editor-nb > header > tabs > tab button:hover {
@@ -217,38 +260,40 @@
 }
 
 .quark-window scrollbar slider {
-    min-width: 8px;
-    min-height: 8px;
+    min-width: 7px;
+    min-height: 7px;
     border-radius: 9999px;
-    background-color: alpha(@md_sys_color_on_surface_variant, 0.30);
-    transition: background-color 180ms ease;
+    background-color: alpha(@md_sys_color_on_surface_variant, 0.28);
+    transition: background-color 150ms ease;
 }
 
 .quark-window scrollbar slider:hover {
-    background-color: alpha(@md_sys_color_primary, 0.85);
+    background-color: alpha(@md_sys_color_primary, 0.80);
 }
 
 /* ---------- Barra de estado ---------- */
 .quark-statusbar {
     background: @md_sys_color_surface_container;
-    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
-    padding: 4px 16px;
+    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.65);
+    padding: 3px 12px;
+    min-height: 24px;
     color: @md_sys_color_on_surface_variant;
-    font-size: 0.84em;
+    font-size: 0.82em;
 }
 
 .quark-statusbar .quark-status-chip {
     background: @md_sys_color_surface_container_high;
     color: @md_sys_color_on_surface;
-    border-radius: 9999px;
-    padding: 2px 10px;
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.45);
+    border-radius: 6px;
+    padding: 1px 8px;
     font-size: 0.9em;
     font-weight: 600;
 }
 
 /* ---------- Separadores de paneles ---------- */
 .quark-window paned > separator {
-    background: alpha(@md_sys_color_outline_variant, 0.6);
+    background: alpha(@md_sys_color_outline_variant, 0.65);
 }
 
 .quark-window paned.horizontal > separator {
@@ -263,48 +308,54 @@
     font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
 }
 
-/* ---------- Fermion (Terminal integrada Material You Expressive) ---------- */
+/* ---------- Fermion (Terminal integrada acoplada y sobria) ---------- */
 .fermion {
     background-color: @md_sys_color_surface_container_low;
     color: @md_sys_color_on_surface;
-    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.7);
-    border-radius: 16px 16px 0 0;
-    margin: 4px 6px 0 6px;
+    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.70);
+    border-radius: 0;
+    margin: 0;
 }
 
 .fermion-cabecera {
     background: @md_sys_color_surface_container;
-    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.5);
-    border-radius: 16px 16px 0 0;
-    padding: 6px 10px;
+    border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    border-radius: 0;
+    padding: 3px 8px;
+    min-height: 32px;
+}
+
+.quark-window.m3-density-compact .fermion-cabecera {
+    padding: 2px 6px;
+    min-height: 28px;
 }
 
 .fermion-titulo {
     color: @md_sys_color_primary;
-    font-size: 0.76em;
+    font-size: 0.72em;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
 }
 
 .fermion-cwd {
     color: @md_sys_color_on_surface_variant;
-    font-size: 0.84em;
+    font-size: 0.82em;
 }
 
 .fermion-tabs-bar {
-    padding: 0 4px;
+    padding: 0 2px;
 }
 
 button.fermion-tab-pill {
     background: transparent;
     color: @md_sys_color_on_surface_variant;
-    border-radius: 9999px;
-    padding: 3px 10px;
-    min-height: 26px;
+    border-radius: 6px;
+    padding: 2px 8px;
+    min-height: 24px;
     border: 1px solid transparent;
     box-shadow: none;
-    font-size: 0.84em;
-    transition: all 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    font-size: 0.82em;
+    transition: all 140ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 button.fermion-tab-pill:hover {
@@ -315,33 +366,45 @@ button.fermion-tab-pill:hover {
 button.fermion-tab-pill.active {
     background: @md_sys_color_secondary_container;
     color: @md_sys_color_on_secondary_container;
+    border-color: alpha(@md_sys_color_outline_variant, 0.45);
     font-weight: 600;
 }
 
 .fermion-cabecera button.fermion-icon-btn {
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0 6px;
-    border-radius: 9999px;
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0 4px;
+    border-radius: 6px;
     color: @md_sys_color_on_surface_variant;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     box-shadow: none;
-    transition: background 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
-                color 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    transition: background 140ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                border-color 140ms cubic-bezier(0.2, 0.0, 0.0, 1.0),
+                color 140ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 .fermion-cabecera button.fermion-icon-btn:hover {
-    background: @md_sys_color_surface_container_highest;
+    background: @m3_state_hover;
+    border-color: alpha(@md_sys_color_outline_variant, 0.45);
     color: @md_sys_color_on_surface;
+}
+
+.fermion-cabecera button.fermion-stop-btn {
+    color: @md_sys_color_error;
+}
+
+.fermion-cabecera button.fermion-stop-btn:hover {
+    background: @md_sys_color_error_container;
+    color: @md_sys_color_on_error_container;
 }
 
 .fermion-status-badge {
     background: @md_sys_color_tertiary_container;
     color: @md_sys_color_on_tertiary_container;
-    border-radius: 9999px;
-    padding: 2px 10px;
-    font-size: 0.78em;
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: 0.76em;
     font-weight: 600;
 }
 
@@ -352,14 +415,14 @@ button.fermion-tab-pill.active {
 
 .fermion-pane {
     background-color: @md_sys_color_surface_container_lowest;
-    border-radius: 12px;
-    margin: 6px;
-    border: 1px solid alpha(@md_sys_color_outline_variant, 0.45);
-    transition: border-color 200ms ease;
+    border-radius: 8px;
+    margin: 4px;
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.50);
+    transition: border-color 150ms ease;
 }
 
 .fermion-pane.focused {
-    border-color: alpha(@md_sys_color_primary, 0.75);
+    border-color: alpha(@md_sys_color_primary, 0.70);
 }
 
 textview.fermion-salida,
@@ -369,10 +432,10 @@ textview.fermion-salida text {
 }
 
 .fermion-fila-entrada {
-    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.4);
-    padding: 6px 10px;
-    background: alpha(@md_sys_color_surface_container_low, 0.65);
-    border-radius: 0 0 12px 12px;
+    border-top: 1px solid alpha(@md_sys_color_outline_variant, 0.45);
+    padding: 4px 8px;
+    background: alpha(@md_sys_color_surface_container_low, 0.72);
+    border-radius: 0 0 8px 8px;
 }
 
 .fermion-prompt {
@@ -384,12 +447,12 @@ textview.fermion-salida text {
 entry.fermion-entrada {
     background: @md_sys_color_surface_container;
     color: @md_sys_color_on_surface;
-    border: 1px solid alpha(@md_sys_color_outline_variant, 0.7);
-    border-radius: 12px;
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.65);
+    border-radius: 6px;
     box-shadow: none;
-    min-height: 30px;
-    padding: 0 10px;
-    transition: border-color 200ms ease, background 200ms ease;
+    min-height: 28px;
+    padding: 0 8px;
+    transition: border-color 150ms ease, background 150ms ease;
 }
 
 entry.fermion-entrada:focus-within {
@@ -405,11 +468,11 @@ entry.fermion-entrada text placeholder {
 .fermion-search-bar {
     background: @md_sys_color_surface_container_high;
     border-bottom: 1px solid alpha(@md_sys_color_outline_variant, 0.6);
-    padding: 6px 10px;
-    border-radius: 12px 12px 0 0;
+    padding: 4px 8px;
+    border-radius: 8px 8px 0 0;
 }
 
-/* ---------- Diálogo de Preferencias Material You Expressive ---------- */
+/* ---------- Diálogo de Preferencias Material 3 ---------- */
 .quark-prefs-window {
     background-color: @md_sys_color_surface;
     color: @md_sys_color_on_surface;
@@ -417,16 +480,16 @@ entry.fermion-entrada text placeholder {
 
 .quark-prefs-sidebar {
     background-color: @md_sys_color_surface_container_low;
-    border-right: 1px solid alpha(@md_sys_color_outline_variant, 0.5);
-    padding: 12px 8px;
+    border-right: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    padding: 8px 6px;
 }
 
 .quark-prefs-sidebar row {
-    border-radius: 9999px;
-    margin: 2px 6px;
-    padding: 8px 14px;
+    border-radius: 8px;
+    margin: 1px 4px;
+    padding: 6px 12px;
     color: @md_sys_color_on_surface_variant;
-    transition: background 200ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    transition: background 150ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 .quark-prefs-sidebar row:hover {
@@ -441,20 +504,20 @@ entry.fermion-entrada text placeholder {
 }
 
 .quark-prefs-page {
-    padding: 20px 24px;
+    padding: 16px 20px;
 }
 
 .quark-prefs-group {
     background-color: @md_sys_color_surface_container;
-    border-radius: 16px;
-    border: 1px solid alpha(@md_sys_color_outline_variant, 0.5);
-    padding: 8px 12px;
-    margin-bottom: 16px;
+    border-radius: 10px;
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.55);
+    padding: 6px 10px;
+    margin-bottom: 12px;
 }
 
 .quark-prefs-row {
-    padding: 8px 6px;
-    border-radius: 12px;
+    padding: 6px 6px;
+    border-radius: 8px;
 }
 
 .quark-prefs-row:hover {
@@ -463,10 +526,10 @@ entry.fermion-entrada text placeholder {
 
 .quark-theme-card {
     background: @md_sys_color_surface_container_high;
-    border: 2px solid transparent;
-    border-radius: 16px;
-    padding: 10px 14px;
-    transition: all 220ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    border: 1px solid alpha(@md_sys_color_outline_variant, 0.50);
+    border-radius: 10px;
+    padding: 8px 12px;
+    transition: all 160ms cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 .quark-theme-card:hover {
@@ -475,16 +538,14 @@ entry.fermion-entrada text placeholder {
 
 .quark-theme-card:checked,
 .quark-theme-card.selected {
-    border-color: @md_sys_color_primary;
+    border: 2px solid @md_sys_color_primary;
     background: @md_sys_color_primary_container;
     color: @md_sys_color_on_primary_container;
 }
 
 .quark-swatch {
-    min-width: 18px;
-    min-height: 18px;
-    border-radius: 9999px;
-    border: 1px solid alpha(@md_sys_color_outline, 0.5);
+    min-width: 16px;
+    min-height: 16px;
 }
 
 /* ---------- Popovers / Menús / Diálogos ---------- */
@@ -492,14 +553,14 @@ popover > contents {
     background-color: @md_sys_color_surface_container_high;
     color: @md_sys_color_on_surface;
     border: 1px solid alpha(@md_sys_color_outline_variant, 0.7);
-    border-radius: 16px;
-    padding: 6px;
+    border-radius: 10px;
+    padding: 4px;
 }
 
 .quark-dialog-card {
     background-color: @md_sys_color_surface_container_high;
     color: @md_sys_color_on_surface;
-    border-radius: 28px;
+    border-radius: 14px;
 }
 
 .quark-error {

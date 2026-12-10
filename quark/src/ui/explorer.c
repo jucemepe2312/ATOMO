@@ -53,6 +53,7 @@ struct _QuarkExplorer
 
 static gint comparar_info(gconstpointer a, gconstpointer b, gpointer user_data)
 {
+    (void) user_data;
     GFileInfo* ia = (GFileInfo*) a;
     GFileInfo* ib = (GFileInfo*) b;
     gboolean da = g_file_info_get_file_type(ia) == G_FILE_TYPE_DIRECTORY;
@@ -64,6 +65,7 @@ static gint comparar_info(gconstpointer a, gconstpointer b, gpointer user_data)
 
 static gboolean filtro_visible(gpointer item, gpointer user_data)
 {
+    (void) user_data;
     const char* n = g_file_info_get_name(G_FILE_INFO(item));
     if (n == NULL || n[0] == '\0') return FALSE;
     return n[0] != '.' && !g_str_has_suffix(n, "~");
@@ -85,6 +87,7 @@ static GListModel* crear_modelo_dir(GFile* dir)
 
 static GListModel* hijos_cb(gpointer item, gpointer user_data)
 {
+    (void) user_data;
     GFileInfo* info = G_FILE_INFO(item);
     if (g_file_info_get_file_type(info) != G_FILE_TYPE_DIRECTORY) return NULL;
     GObject* obj = g_file_info_get_attribute_object(info, "standard::file");
@@ -94,6 +97,8 @@ static GListModel* hijos_cb(gpointer item, gpointer user_data)
 
 static void fila_setup(GtkListItemFactory* f, GtkListItem* item, gpointer user_data)
 {
+    (void) f;
+    (void) user_data;
     GtkWidget* expander = gtk_tree_expander_new();
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget* img = gtk_image_new();
@@ -110,6 +115,8 @@ static void fila_setup(GtkListItemFactory* f, GtkListItem* item, gpointer user_d
 
 static void fila_bind(GtkListItemFactory* f, GtkListItem* item, gpointer user_data)
 {
+    (void) f;
+    (void) user_data;
     GtkTreeExpander* expander = GTK_TREE_EXPANDER(gtk_list_item_get_child(item));
     GtkTreeListRow* row = GTK_TREE_LIST_ROW(gtk_list_item_get_item(item));
     gtk_tree_expander_set_list_row(expander, row);
@@ -373,6 +380,7 @@ static void nombre_cambiado(GObject* src, GAsyncResult* res, gpointer user_data)
 
 static void on_nombre_aceptar(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     QuarkExplorer* exp = user_data;
     if (exp->nombre_base == NULL)
     {
@@ -440,12 +448,16 @@ static void on_nombre_aceptar(GtkButton* btn, gpointer user_data)
 
 static void on_nombre_cancelar(GtkButton* btn, gpointer user_data)
 {
+    (void) btn;
     nombre_cerrar((QuarkExplorer*) user_data);
 }
 
 static gboolean on_nombre_tecla(GtkEventControllerKey* ctl, guint keyval, guint keycode,
                                 GdkModifierType estado, gpointer user_data)
 {
+    (void) ctl;
+    (void) keycode;
+    (void) estado;
     if (keyval == GDK_KEY_Escape)
     {
         nombre_cerrar((QuarkExplorer*) user_data);
@@ -458,6 +470,8 @@ static gboolean on_nombre_tecla(GtkEventControllerKey* ctl, guint keyval, guint 
 
 static void act_arbol_crear_archivo(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
     GFile* dir = ctx_directorio_destino(exp);
     if (dir == NULL)
@@ -472,6 +486,8 @@ static void act_arbol_crear_archivo(GSimpleAction* a, GVariant* p, gpointer ud)
 
 static void act_arbol_crear_carpeta(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
     GFile* dir = ctx_directorio_destino(exp);
     if (dir == NULL)
@@ -479,12 +495,15 @@ static void act_arbol_crear_carpeta(GSimpleAction* a, GVariant* p, gpointer ud)
         if (exp->cbs.error_message) exp->cbs.error_message("No se puede crear la carpeta aquí", "No se pudo determinar la carpeta.", exp->user_data);
         return;
     }
-    pedir_nombre(exp, NOMBRE_CARPETA, dir, NULL, "", FALSE);
+    GtkTreeListRow* fila = (exp->ctx_archivo != NULL && exp->ctx_es_carpeta) ? exp->ctx_fila : NULL;
+    pedir_nombre(exp, NOMBRE_CARPETA, dir, fila, "", FALSE);
     g_object_unref(dir);
 }
 
 static void act_arbol_renombrar(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
     if (exp->ctx_archivo == NULL) return;
     char* nombre = nombre_visible(exp->ctx_archivo);
@@ -494,6 +513,8 @@ static void act_arbol_renombrar(GSimpleAction* a, GVariant* p, gpointer ud)
 
 static void act_arbol_copiar(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
     if (exp->ctx_archivo == NULL) return;
     g_set_object(&exp->portapapeles_archivo, exp->ctx_archivo);
@@ -540,6 +561,8 @@ static void eliminar_respuesta(GObject* src, GAsyncResult* res, gpointer user_da
 
 static void act_arbol_eliminar(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
     if (exp->ctx_archivo == NULL) return;
 
@@ -572,6 +595,8 @@ static void copia_datos_liberar(gpointer p)
 
 static void copia_hilo(GTask* tarea, gpointer fuente, gpointer datos, GCancellable* cancelable)
 {
+    (void) fuente;
+    (void) cancelable;
     CopiaDatos* c = datos;
     GError* err = NULL;
     if (copiar_recursivo(c->origen, c->destino, &err))
@@ -586,6 +611,7 @@ static void copia_hilo(GTask* tarea, gpointer fuente, gpointer datos, GCancellab
 
 static void copia_lista(GObject* src, GAsyncResult* res, gpointer user_data)
 {
+    (void) src;
     QuarkExplorer* exp = user_data;
     GError* err = NULL;
     if (!g_task_propagate_boolean(G_TASK(res), &err))
@@ -599,28 +625,36 @@ static void copia_lista(GObject* src, GAsyncResult* res, gpointer user_data)
 
 static void act_arbol_pegar(GSimpleAction* a, GVariant* p, gpointer ud)
 {
+    (void) a;
+    (void) p;
     QuarkExplorer* exp = ud;
-    if (exp->portapapeles_archivo == NULL || exp->carpeta_actual == NULL) return;
+    if (exp->portapapeles_archivo == NULL) return;
+
+    GFile* dir_dest = ctx_directorio_destino(exp);
+    if (dir_dest == NULL) return;
 
     if (!g_file_query_exists(exp->portapapeles_archivo, NULL))
     {
         if (exp->cbs.error_message) exp->cbs.error_message("No se pudo pegar", "El elemento copiado ya no existe.", exp->user_data);
         g_clear_object(&exp->portapapeles_archivo);
+        g_object_unref(dir_dest);
         return;
     }
 
     gboolean es_carpeta = g_file_query_file_type(exp->portapapeles_archivo,
                                                   G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS, NULL) ==
                           G_FILE_TYPE_DIRECTORY;
-    if (es_carpeta && copia_dentro_de_si(exp->carpeta_actual, exp->portapapeles_archivo))
+    if (es_carpeta && copia_dentro_de_si(dir_dest, exp->portapapeles_archivo))
     {
         if (exp->cbs.error_message) exp->cbs.error_message("No se pudo pegar", "No se puede copiar una carpeta dentro de sí misma.", exp->user_data);
+        g_object_unref(dir_dest);
         return;
     }
 
     char* base = g_file_get_basename(exp->portapapeles_archivo);
-    GFile* destino = destino_libre(exp->carpeta_actual, base != NULL ? base : "copia", es_carpeta);
+    GFile* destino = destino_libre(dir_dest, base != NULL ? base : "copia", es_carpeta);
     g_free(base);
+    g_object_unref(dir_dest);
 
     CopiaDatos* c = g_new0(CopiaDatos, 1);
     c->origen = g_object_ref(exp->portapapeles_archivo);
@@ -635,8 +669,103 @@ static void act_arbol_pegar(GSimpleAction* a, GVariant* p, gpointer ud)
     if (exp->cbs.status_message) exp->cbs.status_message("Pegando…", exp->user_data);
 }
 
+static gboolean sync_ctx_from_selection(QuarkExplorer* exp)
+{
+    GtkSelectionModel* modelo = gtk_list_view_get_model(exp->arbol);
+    if (!GTK_IS_SINGLE_SELECTION(modelo))
+    {
+        ctx_establecer(exp, NULL, FALSE, NULL);
+        return FALSE;
+    }
+
+    GtkTreeListRow* row = GTK_TREE_LIST_ROW(gtk_single_selection_get_selected_item(GTK_SINGLE_SELECTION(modelo)));
+    if (row == NULL)
+    {
+        ctx_establecer(exp, NULL, FALSE, NULL);
+        return FALSE;
+    }
+
+    GFileInfo* info = gtk_tree_list_row_get_item(row);
+    GObject* obj = info != NULL ? g_file_info_get_attribute_object(info, "standard::file") : NULL;
+    gboolean ok = FALSE;
+    if (obj != NULL)
+    {
+        ctx_establecer(exp, G_FILE(obj),
+                       g_file_info_get_file_type(info) == G_FILE_TYPE_DIRECTORY,
+                       row);
+        ok = TRUE;
+    }
+    else
+    {
+        ctx_establecer(exp, NULL, FALSE, NULL);
+    }
+    g_clear_object(&info);
+    return ok;
+}
+
+static gboolean on_arbol_key(GtkEventControllerKey* ctl, guint keyval, guint keycode,
+                             GdkModifierType state, gpointer user_data)
+{
+    (void) ctl;
+    (void) keycode;
+    QuarkExplorer* exp = user_data;
+    if (exp->carpeta_actual == NULL) return FALSE;
+
+    GdkModifierType mods = state & gtk_accelerator_get_default_mod_mask();
+    gboolean ctrl = (mods & GDK_CONTROL_MASK) != 0;
+    gboolean shift = (mods & GDK_SHIFT_MASK) != 0;
+
+    if (keyval == GDK_KEY_F2 && mods == 0)
+    {
+        if (sync_ctx_from_selection(exp))
+        {
+            act_arbol_renombrar(NULL, NULL, exp);
+            return TRUE;
+        }
+    }
+    else if (keyval == GDK_KEY_Delete && mods == 0)
+    {
+        if (sync_ctx_from_selection(exp))
+        {
+            act_arbol_eliminar(NULL, NULL, exp);
+            return TRUE;
+        }
+    }
+    else if (ctrl && !shift && (keyval == GDK_KEY_c || keyval == GDK_KEY_C))
+    {
+        if (sync_ctx_from_selection(exp))
+        {
+            act_arbol_copiar(NULL, NULL, exp);
+            return TRUE;
+        }
+    }
+    else if (ctrl && !shift && (keyval == GDK_KEY_v || keyval == GDK_KEY_V))
+    {
+        sync_ctx_from_selection(exp);
+        act_arbol_pegar(NULL, NULL, exp);
+        return TRUE;
+    }
+    else if (keyval == GDK_KEY_Menu || (shift && keyval == GDK_KEY_F10))
+    {
+        gboolean en_fila = sync_ctx_from_selection(exp);
+        GAction* pegar = g_action_map_lookup_action(G_ACTION_MAP(exp->win), "arbol-pegar");
+        if (pegar != NULL)
+        {
+            g_simple_action_set_enabled(G_SIMPLE_ACTION(pegar), exp->portapapeles_archivo != NULL);
+        }
+        gtk_popover_menu_set_menu_model(GTK_POPOVER_MENU(exp->menu_ctx), en_fila ? exp->menu_fila : exp->menu_vacio);
+        GdkRectangle punto = { 16, 16, 1, 1 };
+        gtk_popover_set_pointing_to(GTK_POPOVER(exp->menu_ctx), &punto);
+        gtk_popover_popup(GTK_POPOVER(exp->menu_ctx));
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
 static void on_arbol_clic_derecho(GtkGestureClick* g, gint n_press, gdouble x, gdouble y, gpointer user_data)
 {
+    (void) n_press;
     QuarkExplorer* exp = user_data;
     GtkWidget* contenedor = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
     GtkSelectionModel* modelo = gtk_list_view_get_model(exp->arbol);
@@ -701,6 +830,7 @@ static void on_arbol_clic_derecho(GtkGestureClick* g, gint n_press, gdouble x, g
 
 static void on_arbol_destruido(GtkWidget* w, gpointer user_data)
 {
+    (void) w;
     QuarkExplorer* exp = user_data;
     if (exp->menu_ctx != NULL)
     {
@@ -753,6 +883,10 @@ QuarkExplorer* quark_explorer_new(GtkWindow* win,
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(clic), GTK_PHASE_CAPTURE);
     g_signal_connect(clic, "pressed", G_CALLBACK(on_arbol_clic_derecho), exp);
     gtk_widget_add_controller(contenedor, GTK_EVENT_CONTROLLER(clic));
+
+    GtkEventController* ktree = gtk_event_controller_key_new();
+    g_signal_connect(ktree, "key-pressed", G_CALLBACK(on_arbol_key), exp);
+    gtk_widget_add_controller(GTK_WIDGET(exp->arbol), ktree);
 
     exp->dlg_nombre = GTK_WINDOW(gtk_builder_get_object(b, "dlg_nombre"));
     exp->dlg_nombre_lbl = GTK_LABEL(gtk_builder_get_object(b, "dlg_nombre_lbl"));

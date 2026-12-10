@@ -4,15 +4,25 @@
   <menu id="menu_preferencias">
     <section>
       <item>
+        <attribute name="label">Guardar como…</attribute>
+        <attribute name="action">win.guardar-como</attribute>
+      </item>
+      <item>
+        <attribute name="label">Formatear y guardar</attribute>
+        <attribute name="action">win.formatear-guardar</attribute>
+      </item>
+      <item>
+        <attribute name="label">Cerrar pestaña</attribute>
+        <attribute name="action">win.cerrar-pestana</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
         <attribute name="label">Autocierre de paréntesis y comillas</attribute>
         <attribute name="action">win.autocierre</attribute>
       </item>
       <item>
-        <attribute name="label">Formatear código C/C++</attribute>
-        <attribute name="action">win.formatear</attribute>
-      </item>
-      <item>
-        <attribute name="label">Ejecutar en directorio del archivo</attribute>
+        <attribute name="label">Abrir terminal en carpeta del archivo</attribute>
         <attribute name="action">win.terminal-file-dir</attribute>
       </item>
     </section>
@@ -116,13 +126,6 @@
           </object>
         </child>
         <child type="end">
-          <object class="GtkButton" id="btn_prefs">
-            <property name="icon-name">preferences-system-symbolic</property>
-            <property name="action-name">win.preferences</property>
-            <property name="tooltip-text">Preferencias (Ctrl+,)</property>
-          </object>
-        </child>
-        <child type="end">
           <object class="GtkToggleButton" id="btn_tema">
             <property name="icon-name">weather-clear-night-symbolic</property>
             <property name="action-name">win.toggle-theme</property>
@@ -137,13 +140,6 @@
             <style>
               <class name="quark-primary-action"/>
             </style>
-          </object>
-        </child>
-        <child type="end">
-          <object class="GtkButton" id="btn_guardar_como">
-            <property name="icon-name">document-save-as-symbolic</property>
-            <property name="action-name">win.guardar-como</property>
-            <property name="tooltip-text">Guardar como… (Ctrl+Mayús+S)</property>
           </object>
         </child>
         <child type="end">
@@ -279,7 +275,7 @@
     <property name="resizable">FALSE</property>
     <property name="destroy-with-parent">TRUE</property>
     <property name="hide-on-close">TRUE</property>
-    <property name="default-width">420</property>
+    <property name="default-width">380</property>
     <style>
       <class name="quark-window"/>
       <class name="quark-dialog-card"/>
@@ -287,11 +283,11 @@
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
-        <property name="spacing">12</property>
-        <property name="margin-top">20</property>
-        <property name="margin-bottom">20</property>
-        <property name="margin-start">20</property>
-        <property name="margin-end">20</property>
+        <property name="spacing">10</property>
+        <property name="margin-top">16</property>
+        <property name="margin-bottom">16</property>
+        <property name="margin-start">16</property>
+        <property name="margin-end">16</property>
         <child>
           <object class="GtkLabel" id="dlg_nombre_lbl">
             <property name="label">Nombre del archivo:</property>

@@ -30,6 +30,17 @@ typedef enum
     QUARK_FORMATO_CLANG     /* clang-format con el estilo embebido */
 } QuarkFormatoMotor;
 
+typedef struct
+{
+    int ancho_sangria;        /* 2..16 (por defecto 4) */
+    gboolean usar_espacios;   /* TRUE = espacios, FALSE = tabuladores */
+    gboolean insertar_llaves; /* TRUE = añade llaves en if/for/while/else/do */
+    int limite_columna;       /* columna máxima aproximada (por defecto 100) */
+} QuarkFormatoOpciones;
+
+/* Devuelve opciones por defecto (Allman, 4 espacios, siempre llaves, 100 cols). */
+QuarkFormatoOpciones quark_formato_opciones_default(void);
+
 /* Formatea con el motor por defecto (ver QUARK_FORMATO_AUTO). Devuelve una
  * cadena nueva (g_free) o NULL con `err` relleno. */
 char* quark_formatear_c(const char* codigo, GError** err);
@@ -39,11 +50,18 @@ char* quark_formatear_c(const char* codigo, GError** err);
 char* quark_formatear_c_con(const char* codigo, QuarkFormatoMotor motor,
                             gboolean* uso_alternativa, GError** err);
 
+/* Igual que quark_formatear_c_con, aplicando opciones de indentación y llaves. */
+char* quark_formatear_c_opciones(const char* codigo, QuarkFormatoMotor motor,
+                                 const QuarkFormatoOpciones* opts,
+                                 gboolean* uso_alternativa, GError** err);
+
 /* Solo el formateador propio (determinista, sin programas externos). */
 char* quark_formatear_c_interno(const char* codigo, GError** err);
+char* quark_formatear_c_interno_opciones(const char* codigo, const QuarkFormatoOpciones* opts, GError** err);
 
 /* Solo clang-format (error QUARK_FORMATO_ERROR_CLANG si no está en PATH). */
 char* quark_formatear_c_clang(const char* codigo, GError** err);
+char* quark_formatear_c_clang_opciones(const char* codigo, const QuarkFormatoOpciones* opts, GError** err);
 
 gboolean quark_clang_format_disponible(void);
 

@@ -193,11 +193,11 @@ static QuarkUiDensity density_from_nick(const char* nick)
     {
         return QUARK_DENSITY_COMPACT;
     }
-    if (g_strcmp0(nick, "comfortable") == 0)
+    if (g_strcmp0(nick, "expressive") == 0)
     {
-        return QUARK_DENSITY_COMFORTABLE;
+        return QUARK_DENSITY_EXPRESSIVE;
     }
-    return QUARK_DENSITY_EXPRESSIVE;
+    return QUARK_DENSITY_COMFORTABLE;
 }
 
 /* Migra el antiguo archivo ~/.config/quark/config (si existe y config.ini aún no) */
@@ -365,7 +365,7 @@ static void load_values_from_storage(QuarkConfig* self)
     self->seed_color = s != NULL ? s : g_strdup("#6750A4");
 
     s = g_key_file_get_string(kf, QUARK_INI_GROUP, "ui-density", NULL);
-    self->ui_density = s != NULL ? density_from_nick(s) : QUARK_DENSITY_EXPRESSIVE;
+    self->ui_density = s != NULL ? density_from_nick(s) : QUARK_DENSITY_COMFORTABLE;
     g_free(s);
 
     g_free(self->editor_font);
@@ -539,7 +539,7 @@ static void quark_config_class_init(QuarkConfigClass* klass)
     props[PROP_THEME_ID] = g_param_spec_string("theme-id", "Theme ID", "Active theme id", "material-dark", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
     props[PROP_USE_DYNAMIC_PALETTE] = g_param_spec_boolean("use-dynamic-palette", "Dynamic Palette", "Use seed palette", FALSE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
     props[PROP_SEED_COLOR] = g_param_spec_string("seed-color", "Seed Color", "Hex seed color", "#6750A4", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_UI_DENSITY] = g_param_spec_int("ui-density", "UI Density", "Compact/Comfortable/Expressive", 0, 2, QUARK_DENSITY_EXPRESSIVE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_UI_DENSITY] = g_param_spec_int("ui-density", "UI Density", "Compact/Comfortable/Expressive", 0, 2, QUARK_DENSITY_COMFORTABLE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
     props[PROP_EDITOR_FONT] = g_param_spec_string("editor-font", "Editor Font", "Pango font description", "JetBrains Mono 11", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
     props[PROP_TAB_WIDTH] = g_param_spec_int("tab-width", "Tab Width", "Spaces per tab", 2, 16, 4, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
     props[PROP_INSERT_SPACES] = g_param_spec_boolean("insert-spaces", "Insert Spaces", "Spaces instead of tabs", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
@@ -610,7 +610,7 @@ void quark_config_save(QuarkConfig* self)
         GError* err = NULL;
         if (!g_key_file_save_to_file(self->fallback_ini, self->ini_path, &err))
         {
-            g_warning("No se pudo guardar %s: %s", self->ini_path, err->message);
+            g_warning("No se pudo guardar %s: %s", self->ini_path, err ? err->message : "error");
             g_clear_error(&err);
         }
     }
@@ -1067,6 +1067,8 @@ GHashTable* quark_config_get_keybindings_map(QuarkConfig* self)
 
 char* quark_config_get_keybinding(QuarkConfig* self, const char* action_name)
 {
+    g_return_val_if_fail(QUARK_IS_CONFIG(self), NULL);
+    if (action_name == NULL) return NULL;
     GHashTable* map = quark_config_get_keybindings_map(self);
     char* res = g_strdup(g_hash_table_lookup(map, action_name));
     g_hash_table_unref(map);
