@@ -1,8 +1,11 @@
+
 # Átomo
  
 **Pequeñas partículas, grandes herramientas.**
  
 Átomo es un ecosistema de herramientas de sistema para GNU/Linux, escrito principalmente en C e inspirado en la física de partículas. La idea es sencilla: utilidades ligeras, rápidas y honestas, que te den control real sobre tu sistema sin arrastrar frameworks pesados que nadie pidió.
+
+ <img width="1906" height="1017" alt="Screenshot_2026-12-10-175520" src="https://github.com/user-attachments/assets/b149c81d-d4b9-4e27-85b2-670bea72dd1f" />
  
 Cada herramienta vive por su cuenta, pero todas comparten una misma arquitectura, un Makefile maestro y un instalador global. Desde buscar texto en tus archivos o espiar el tráfico de tu red, hasta editar código o desensamblar instrucciones x86, aquí encontrarás piezas pequeñas que hacen bien una sola cosa.
  
