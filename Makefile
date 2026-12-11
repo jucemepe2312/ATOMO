@@ -65,6 +65,9 @@ tachyon: tachyon/src/tachyon.c | $(BINDIR)
 neutrino: neutrino/src/neutrino.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutrino
 
+graviton: src/graviton.c | $(BINDIR)
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/graviton
+
 
 # --- Instalación ---
 install: all
@@ -97,4 +100,4 @@ clean:
 run: atomo
 	./$(BINDIR)/atomo
 
-.PHONY: all clean run install atomo quark neutron electron gluon muon photon tachyon neutrino
+.PHONY: all clean run install atomo quark neutron electron gluon muon photon tachyon neutrino graviton

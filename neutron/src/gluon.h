@@ -40,7 +40,7 @@ int hex_to_bytes(const char* hex, unsigned char out[32])
             return -1;
         }
 
-        out[i] = (unsigned char)((high << 4) | low);
+        out[i] = (unsigned char) ((high << 4) | low);
     }
 
     return 0;
@@ -102,3 +102,4 @@ int sha256_file(const char* path, unsigned char out[32])
     close(fd);
     return 0;
 }
+int sha256_file_limitado(const char* path, unsigned char out[32], size_t limite);

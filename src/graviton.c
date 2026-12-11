@@ -1,17 +1,29 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+int ejecutar(const char* comando)
+{
+    printf("Ejecutando: %s\n", comando);
+    int ret = system(comando);
+    if (ret != 0)
+    {
+        printf("Error al ejecutar: %s\n", comando);
+        return -1;
+    }
+    return 0;
+}
 
 int main(void)
 {
-    printf("Bienvenido a Graviton\n");
+    printf("Bienvenido a Graviton!!\n");
 
     char modo;
     printf("¿Qué quieres hacer?\n");
     printf("  t - Compilar todo el ecosistema\n");
     printf("  u - Compilar un solo proyecto\n");
+    printf("  r - reinstalar Atomo por completo\n");
     printf("  s - Salir\n");
-    printf("Elige una opción (t/u/s): ");
+    printf("Elige una opción (t/u/s/r): ");
     scanf(" %c", &modo);
 
     if (modo == 's')
@@ -52,6 +64,19 @@ int main(void)
         }
 
         printf("\n¡Recompilación de %s exitosa!\n", proyecto);
+    }
+    else if (modo == 'r')
+    {
+        if (access(ruta_repo, F_OK) == 0)
+        {
+            system("git -C ~/ATOMO fetch && git -C ~/ATOMO reset --hard origin/main");
+        }
+        else
+        {
+            system("git clone https://github.com/jucemepe2312/ATOMO.git ~/ATOMO");
+        }
+        ejecutar("make -C ~/ATOMO");
+        ejecutar("sudo make -C ~/ATOMO install");
     }
     else
     {

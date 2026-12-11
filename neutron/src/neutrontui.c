@@ -26,6 +26,65 @@
 
 #define MAX_CHARS 256
 #define MAX_ARCHIVOS 100
+int sha256_file_limitado(const char* path, unsigned char out[32], size_t limite)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0)
+    {
+        perror("open");
+        return -1;
+    }
+
+    EVP_MD_CTX* contexto = EVP_MD_CTX_new();
+    if (!contexto)
+    {
+        close(fd);
+        return -1;
+    }
+
+    if (EVP_DigestInit_ex(contexto, EVP_sha256(), NULL) != 1)
+    {
+        EVP_MD_CTX_free(contexto);
+        close(fd);
+        return -1;
+    }
+
+    unsigned char buffer[65536];
+    ssize_t n;
+    size_t leidos = 0;
+
+    while (leidos < limite && (n = read(fd, buffer, sizeof(buffer))) > 0)
+    {
+        size_t a_procesar = (n < (ssize_t) (limite - leidos)) ? (size_t) n : (limite - leidos);
+        if (EVP_DigestUpdate(contexto, buffer, a_procesar) != 1)
+        {
+            EVP_MD_CTX_free(contexto);
+            close(fd);
+            return -1;
+        }
+        leidos += a_procesar;
+    }
+
+    if (n < 0)
+    {
+        perror("read");
+        EVP_MD_CTX_free(contexto);
+        close(fd);
+        return -1;
+    }
+
+    unsigned int len = 0;
+    if (EVP_DigestFinal_ex(contexto, out, &len) != 1)
+    {
+        EVP_MD_CTX_free(contexto);
+        close(fd);
+        return -1;
+    }
+
+    EVP_MD_CTX_free(contexto);
+    close(fd);
+    return 0;
+}
 
 int grabar_iso(const char* ruta_iso, const char* dispositivo)
 {
@@ -109,7 +168,7 @@ double leer_tamano_gb(const char* nombre)
     }
 
     fclose(f);
-    return (sectores * 512.0) /(1024.0 * 1024.0 * 1024.0);
+    return (sectores * 512.0) / (1024.0 * 1024.0 * 1024.0);
 }
 
 void listar_archivos(
@@ -245,6 +304,14 @@ int main(void)
         }
         else if (respuesta == 's')
         {
+            struct stat info_iso;
+            if (stat(ruta_iso, &info_iso) != 0)
+            {
+                printf("Error al obtener el tamaño de la ISO.\n");
+                return 1;
+            }
+            size_t tam_iso = info_iso.st_size;
+            printf("Tamaño de la ISO: %zu bytes\n", tam_iso);
             printf("Calculando hash de la ISO...\n");
             unsigned char hash_iso[32];
             if (sha256_file(ruta_iso, hash_iso) != 0)
@@ -255,7 +322,7 @@ int main(void)
 
             printf("Calculando hash del USB (esto puede tardar)...\n");
             unsigned char hash_usb[32];
-            if (sha256_file(dispositivo, hash_usb) != 0)
+            if (sha256_file_limitado(dispositivo, hash_usb, tam_iso) != 0)
             {
                 printf("Error al leer el USB.\n");
                 return 1;
