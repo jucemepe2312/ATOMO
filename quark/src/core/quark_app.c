@@ -44,31 +44,47 @@ static void on_activate(GApplication* app, gpointer user_data)
     if (st->win_ctx != NULL)
     {
         GtkWindow* win = quark_window_get_widget(st->win_ctx);
-        if (win != NULL) gtk_window_present(win);
+        if (win != NULL)
+        {
+            gtk_window_present(win);
+        }
     }
 }
 
-static void on_open(GApplication* app, GFile** files, gint n_files, const gchar* hint, gpointer user_data)
+static void on_open(
+    GApplication* app,
+    GFile**files,
+    gint n_files,
+    const gchar* hint,
+    gpointer user_data)
 {
     (void) app;
     (void) hint;
     AppState* st = user_data;
-    if (st->win_ctx == NULL) return;
+    if (st->win_ctx == NULL)
+    {
+        return;
+    }
 
     for (int i = 0; i < n_files; i++)
     {
         quark_window_open_path(st->win_ctx, files[i]);
     }
+
     GtkWindow* win = quark_window_get_widget(st->win_ctx);
-    if (win != NULL) gtk_window_present(win);
+    if (win != NULL)
+    {
+        gtk_window_present(win);
+    }
 }
 
-int quark_app_run(int argc, char** argv)
+int quark_app_run(int argc, char**argv)
 {
-    AppState st = { NULL, FALSE };
+    AppState st = {NULL, FALSE};
 
 #ifdef HAVE_LIBADWAITA
-    GtkApplication* app = GTK_APPLICATION(adw_application_new(QUARK_APPLICATION_ID, G_APPLICATION_HANDLES_OPEN));
+    GtkApplication* app = GTK_APPLICATION(adw_application_new(QUARK_APPLICATION_ID,
+        G_APPLICATION_HANDLES_OPEN));
 #else
     GtkApplication* app = gtk_application_new(QUARK_APPLICATION_ID, G_APPLICATION_HANDLES_OPEN);
 #endif
