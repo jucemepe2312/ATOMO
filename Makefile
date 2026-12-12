@@ -35,9 +35,8 @@ $(BINDIR):
 	@mkdir -p $(BINDIR)
 
 # --- Reglas específicas ---
-
 atomo: src/launcher.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/atomo
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/atomo -lncurses
 
 quark: $(QUARK_SRCS) quark/data/schemas/gschemas.compiled | $(BINDIR)
 	$(CC) $(CFLAGS) -Wno-unused-parameter -Iquark/src -DQUARK_DATADIR=\"/usr/local/share/atomo/quark/data\" $(QUARK_SRCS) -o $(BINDIR)/quark $(GTK4) $(GSV) $(ADWAITA) -lm
