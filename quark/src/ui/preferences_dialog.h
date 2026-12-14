@@ -9,7 +9,8 @@
 G_BEGIN_DECLS
 
 #define QUARK_TYPE_PREFERENCES_DIALOG (quark_preferences_dialog_get_type())
-G_DECLARE_FINAL_TYPE(QuarkPreferencesDialog, quark_preferences_dialog, QUARK, PREFERENCES_DIALOG, GtkWindow)
+G_DECLARE_FINAL_TYPE(QuarkPreferencesDialog, quark_preferences_dialog, QUARK, PREFERENCES_DIALOG,
+    GtkWindow)
 
 /**
  * quark_preferences_dialog_new:

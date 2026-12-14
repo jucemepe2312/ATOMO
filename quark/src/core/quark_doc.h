@@ -32,11 +32,12 @@ typedef struct
  *
  * Returns: (transfer none): puntero al #QuarkDoc asociado a la página del notebook.
  */
-QuarkDoc* quark_doc_new(GtkNotebook* nb,
-                        GCallback on_close_cb,
-                        GCallback on_modified_cb,
-                        GCallback on_cursor_cb,
-                        gpointer user_data);
+QuarkDoc* quark_doc_new(
+    GtkNotebook* nb,
+    GCallback on_close_cb,
+    GCallback on_modified_cb,
+    GCallback on_cursor_cb,
+    gpointer user_data);
 
 /**
  * quark_doc_from_page:

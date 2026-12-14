@@ -17,7 +17,7 @@ enum
     N_SIGNALS
 };
 
-static guint signals[N_SIGNALS] = { 0 };
+static guint signals[N_SIGNALS] = {0};
 
 struct _QuarkThemeManager
 {
@@ -37,12 +37,19 @@ struct _QuarkThemeManager
     QuarkM3Palette effective_palette;
 };
 
-G_DEFINE_FINAL_TYPE(QuarkThemeManager, quark_theme_manager, G_TYPE_OBJECT)
+G_DEFINE_FINAL_TYPE(
+    QuarkThemeManager,
+    quark_theme_manager,
+    G_TYPE_OBJECT)
 
 static void theme_info_free(gpointer data)
 {
     QuarkThemeInfo* info = data;
-    if (info == NULL) return;
+    if (info == NULL)
+    {
+        return;
+    }
+
     g_free(info->id);
     g_free(info->display_name);
     g_free(info->css_path);
@@ -95,7 +102,7 @@ static void set_gtk_dark_preference(gboolean dark)
 #if GTK_CHECK_VERSION(4, 20, 0)
     g_object_set(gtk_settings_get_default(), "gtk-interface-color-scheme",
                  dark ? GTK_INTERFACE_COLOR_SCHEME_DARK : GTK_INTERFACE_COLOR_SCHEME_LIGHT,
-                 NULL);
+        NULL);
 #else
     g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", dark, NULL);
 #endif
@@ -114,10 +121,16 @@ static void register_builtin_themes(QuarkThemeManager* self)
         const char* surf;
         const char* tert;
     } builtins[] = {
-        { "material-light", "Material Light", "material-light.css", "quark-light", FALSE, "#4F5B92", "#FAF8FF", "#75546F" },
-        { "material-dark", "Material Dark", "material-dark.css", "quark-dark", TRUE, "#B8C4FF", "#121318", "#E4BADA" },
-        { "expressive-violet", "Expressive Violet", "expressive-violet.css", "expressive-violet", TRUE, "#D0BCFF", "#141218", "#EFB8C8" },
-        { "expressive-mint", "Expressive Mint", "expressive-mint.css", "expressive-mint", FALSE, "#006C51", "#F5FBF6", "#3F6374" },
+        {
+            "material-light", "Material Light", "material-light.css", "quark-light", FALSE, "#4F5B92",
+                "#FAF8FF", "#75546F"
+        },
+        {"material-dark", "Material Dark", "material-dark.css", "quark-dark", TRUE, "#B8C4FF", "#121318",
+                "#E4BADA"},
+        {"expressive-violet", "Expressive Violet", "expressive-violet.css", "expressive-violet", TRUE,
+                "#D0BCFF", "#141218", "#EFB8C8"},
+        {"expressive-mint", "Expressive Mint", "expressive-mint.css", "expressive-mint", FALSE, "#006C51",
+                "#F5FBF6", "#3F6374"},
     };
 
     for (gsize i = 0; i < G_N_ELEMENTS(builtins); i++)
@@ -182,6 +195,7 @@ static void scan_user_themes(QuarkThemeManager* self)
             {
                 dark = TRUE;
             }
+
             g_free(contents);
         }
 
@@ -210,10 +224,15 @@ void quark_theme_manager_reload_themes(QuarkThemeManager* self)
     scan_user_themes(self);
 }
 
-const QuarkThemeInfo* quark_theme_manager_find_theme(QuarkThemeManager* self, const char* theme_id)
+const QuarkThemeInfo* quark_theme_manager_find_theme(
+    QuarkThemeManager* self,
+    const char* theme_id)
 {
     g_return_val_if_fail(QUARK_IS_THEME_MANAGER(self), NULL);
-    if (theme_id == NULL) return NULL;
+    if (theme_id == NULL)
+    {
+        return NULL;
+    }
 
     for (guint i = 0; i < self->themes->len; i++)
     {
@@ -223,6 +242,7 @@ const QuarkThemeInfo* quark_theme_manager_find_theme(QuarkThemeManager* self, co
             return t;
         }
     }
+
     return NULL;
 }
 
@@ -244,7 +264,7 @@ static void register_source_schemes(void)
 }
 
 /* Convierte "JetBrains Mono 11" -> familia "JetBrains Mono" y tamaño 11 */
-static void parse_font_desc(const char* font_str, char** out_family, int* out_size)
+static void parse_font_desc(const char* font_str, char**out_family, int* out_size)
 {
     PangoFontDescription* desc = pango_font_description_from_string(
         (font_str != NULL && font_str[0] != '\0') ? font_str : "JetBrains Mono 11");
@@ -256,11 +276,12 @@ static void parse_font_desc(const char* font_str, char** out_family, int* out_si
     pango_font_description_free(desc);
 }
 
-static void resolve_terminal_surface_colors(QuarkThemeManager* self,
-                                          const char** out_bg,
-                                          const char** out_fg,
-                                          const char** out_prompt,
-                                          const char** out_input_bg)
+static void resolve_terminal_surface_colors(
+    QuarkThemeManager* self,
+    const char**out_bg,
+    const char**out_fg,
+    const char**out_prompt,
+    const char**out_input_bg)
 {
     const char* tt = quark_config_get_terminal_theme(self->cfg);
     if (g_strcmp0(tt, "material-light") == 0)
@@ -302,7 +323,10 @@ static void resolve_terminal_surface_colors(QuarkThemeManager* self,
 
 static void apply_fonts_and_terminal_opacity(QuarkThemeManager* self)
 {
-    if (!self->display_initialized) return;
+    if (!self->display_initialized)
+    {
+        return;
+    }
 
     char* ed_fam = NULL;
     int ed_sz = 11;
@@ -356,23 +380,29 @@ static void apply_fonts_and_terminal_opacity(QuarkThemeManager* self)
     g_free(term_fam);
 }
 
-static void sync_effective_palette_from_theme(QuarkThemeManager* self, const QuarkThemeInfo* info, gboolean dark)
+static void sync_effective_palette_from_theme(
+    QuarkThemeManager* self,
+    const QuarkThemeInfo* info,
+    gboolean dark)
 {
     const char* seed = "#4F5B92";
     if (info != NULL && info->preview_primary != NULL)
     {
         seed = info->preview_primary;
     }
+
     quark_m3_palette_generate(seed, dark, &self->effective_palette);
 
     if (info != NULL && info->preview_primary != NULL)
     {
         g_strlcpy(self->effective_palette.primary, info->preview_primary, 16);
     }
+
     if (info != NULL && info->preview_surface != NULL)
     {
         g_strlcpy(self->effective_palette.surface, info->preview_surface, 16);
     }
+
     if (info != NULL && info->preview_tertiary != NULL)
     {
         g_strlcpy(self->effective_palette.tertiary, info->preview_tertiary, 16);
@@ -385,14 +415,16 @@ static const char* counterpart_theme_id(const char* theme_id, gboolean dark)
     {
         return dark ? "expressive-violet" : "expressive-mint";
     }
+
     return dark ? "material-dark" : "material-light";
 }
 
-static void apply_internal(QuarkThemeManager* self,
-                           const char* theme_id,
-                           gboolean use_dynamic,
-                           const char* seed_hex,
-                           gboolean dark)
+static void apply_internal(
+    QuarkThemeManager* self,
+    const char* theme_id,
+    gboolean use_dynamic,
+    const char* seed_hex,
+    gboolean dark)
 {
     self->effective_dark = dark;
     g_free(self->effective_theme_id);
@@ -414,6 +446,7 @@ static void apply_internal(QuarkThemeManager* self,
                 self->effective_theme_id = g_strdup(info->id);
             }
         }
+
         sync_effective_palette_from_theme(self, info, dark);
     }
 
@@ -452,12 +485,18 @@ static void apply_internal(QuarkThemeManager* self,
 void quark_theme_manager_init_display(QuarkThemeManager* self)
 {
     g_return_if_fail(QUARK_IS_THEME_MANAGER(self));
-    if (self->display_initialized) return;
+    if (self->display_initialized)
+    {
+        return;
+    }
 
     register_source_schemes();
 
     GdkDisplay* display = gdk_display_get_default();
-    if (display == NULL) return;
+    if (display == NULL)
+    {
+        return;
+    }
 
     char* tokens_path = quark_paths_find_resource("styles", "quark-tokens.css");
     if (tokens_path != NULL)
@@ -524,11 +563,12 @@ void quark_theme_manager_apply(QuarkThemeManager* self)
     apply_internal(self, target_id, use_dyn, seed, dark);
 }
 
-void quark_theme_manager_apply_preview(QuarkThemeManager* self,
-                                       const char* theme_id,
-                                       gboolean use_dynamic,
-                                       const char* seed_hex,
-                                       gboolean dark)
+void quark_theme_manager_apply_preview(
+    QuarkThemeManager* self,
+    const char* theme_id,
+    gboolean use_dynamic,
+    const char* seed_hex,
+    gboolean dark)
 {
     g_return_if_fail(QUARK_IS_THEME_MANAGER(self));
     const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, theme_id);
@@ -536,6 +576,7 @@ void quark_theme_manager_apply_preview(QuarkThemeManager* self,
     {
         dark = info->is_dark;
     }
+
     apply_internal(self, theme_id, use_dynamic, seed_hex, dark);
 }
 
@@ -556,14 +597,14 @@ void quark_theme_manager_apply_to_source_buffer(QuarkThemeManager* self, GtkSour
     g_return_if_fail(QUARK_IS_THEME_MANAGER(self) && GTK_SOURCE_IS_BUFFER(buffer));
 
     GtkSourceStyleSchemeManager* sm = gtk_source_style_scheme_manager_get_default();
-    const char* candidates[5] = { NULL };
+    const char * candidates[5] = {NULL};
     int idx = 0;
 
     if (quark_config_get_sync_source_scheme(self->cfg))
     {
         const char* active_theme = self->effective_theme_id != NULL
-            ? self->effective_theme_id
-            : quark_config_get_theme_id(self->cfg);
+        ? self->effective_theme_id
+        : quark_config_get_theme_id(self->cfg);
         const QuarkThemeInfo* info = quark_theme_manager_find_theme(self, active_theme);
         if (!quark_config_get_use_dynamic_palette(self->cfg)
             && info != NULL
@@ -572,6 +613,7 @@ void quark_theme_manager_apply_to_source_buffer(QuarkThemeManager* self, GtkSour
         {
             candidates[idx++] = info->source_scheme_id;
         }
+
         if (self->effective_dark)
         {
             candidates[idx++] = "quark-dark";
@@ -594,7 +636,11 @@ void quark_theme_manager_apply_to_source_buffer(QuarkThemeManager* self, GtkSour
 
     for (int i = 0; i < idx; i++)
     {
-        if (candidates[i] == NULL) continue;
+        if (candidates[i] == NULL)
+        {
+            continue;
+        }
+
         GtkSourceStyleScheme* scheme = gtk_source_style_scheme_manager_get_scheme(sm, candidates[i]);
         if (scheme != NULL)
         {
@@ -614,15 +660,15 @@ void quark_theme_manager_apply_density_to_window(QuarkThemeManager* self, GtkWid
 
     switch (quark_config_get_ui_density(self->cfg))
     {
-        case QUARK_DENSITY_COMPACT:
-            gtk_widget_add_css_class(window, "m3-density-compact");
-            break;
-        case QUARK_DENSITY_COMFORTABLE:
-            gtk_widget_add_css_class(window, "m3-density-comfortable");
-            break;
-        default:
-            gtk_widget_add_css_class(window, "m3-density-expressive");
-            break;
+    case QUARK_DENSITY_COMPACT:
+        gtk_widget_add_css_class(window, "m3-density-compact");
+        break;
+    case QUARK_DENSITY_COMFORTABLE:
+        gtk_widget_add_css_class(window, "m3-density-comfortable");
+        break;
+    default:
+        gtk_widget_add_css_class(window, "m3-density-expressive");
+        break;
     }
 }
 
@@ -704,5 +750,6 @@ QuarkThemeManager* quark_theme_manager_get_default(void)
     {
         instance = g_object_new(QUARK_TYPE_THEME_MANAGER, NULL);
     }
+
     return instance;
 }

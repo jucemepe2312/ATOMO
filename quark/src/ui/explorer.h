@@ -13,12 +13,12 @@ typedef struct _QuarkExplorer QuarkExplorer;
 
 typedef struct
 {
-    void (*open_file)(GFile* file, gpointer user_data);
-    void (*folder_changed)(GFile* dir, gpointer user_data);
-    void (*file_relocated)(GFile* old_file, GFile* new_file, gpointer user_data);
-    void (*file_trashed)(GFile* file, gpointer user_data);
-    void (*status_message)(const char* msg, gpointer user_data);
-    void (*error_message)(const char* title, const char* detail, gpointer user_data);
+    void(*open_file)(GFile* file, gpointer user_data);
+    void(*folder_changed)(GFile* dir, gpointer user_data);
+    void(*file_relocated)(GFile* old_file, GFile* new_file, gpointer user_data);
+    void(*file_trashed)(GFile* file, gpointer user_data);
+    void(*status_message)(const char* msg, gpointer user_data);
+    void(*error_message)(const char* title, const char* detail, gpointer user_data);
 } QuarkExplorerCallbacks;
 
 /**
@@ -30,10 +30,11 @@ typedef struct
  *
  * Returns: (transfer full): instancia del controlador del explorador.
  */
-QuarkExplorer* quark_explorer_new(GtkWindow* win,
-                                  GtkBuilder* builder,
-                                  const QuarkExplorerCallbacks* cbs,
-                                  gpointer user_data);
+QuarkExplorer* quark_explorer_new(
+    GtkWindow* win,
+    GtkBuilder* builder,
+    const QuarkExplorerCallbacks* cbs,
+    gpointer user_data);
 
 /**
  * quark_explorer_free:

@@ -14,18 +14,18 @@ static gunichar par_cierre_de(gunichar c)
 {
     switch (c)
     {
-        case '(':
-            return ')';
-        case '[':
-            return ']';
-        case '{':
-            return '}';
-        case '"':
-            return '"';
-        case '\'':
-            return '\'';
-        default:
-            return 0;
+    case '(':
+        return ')';
+    case '[':
+        return ']';
+    case '{':
+        return '}';
+    case '"':
+        return '"';
+    case '\'':
+        return '\'';
+    default:
+        return 0;
     }
 }
 
@@ -41,17 +41,21 @@ static gunichar car_antes(const GtkTextIter* it)
     {
         return 0;
     }
+
     return gtk_text_iter_get_char(&t);
 }
 
 static gboolean sigue_hueco(gunichar c)
 {
     return c == 0 || g_unichar_isspace(c) || c == ')' || c == ']' || c == '}' || c == ','
-        || c == ';';
+    || c == ';';
 }
 
-static gboolean pos_en_contexto(QuarkDoc* d, const GtkTextIter* it, const char* clase,
-                                gboolean hasta_fin_de_linea)
+static gboolean pos_en_contexto(
+    QuarkDoc* d,
+    const GtkTextIter* it,
+    const char* clase,
+    gboolean hasta_fin_de_linea)
 {
     GtkTextIter antes = *it;
     if (!gtk_text_iter_backward_char(&antes))
@@ -68,6 +72,7 @@ static gboolean pos_en_contexto(QuarkDoc* d, const GtkTextIter* it, const char* 
     {
         return TRUE;
     }
+
     return gtk_source_buffer_iter_has_context_class(d->buffer, it, clase);
 }
 
@@ -77,8 +82,12 @@ static void cursor_a_la_vista(QuarkDoc* d)
     gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(d->view), gtk_text_buffer_get_insert(tb));
 }
 
-static void pares_envolver(QuarkDoc* d, const GtkTextIter* ini, const GtkTextIter* fin,
-                           gunichar abre, gunichar cierra)
+static void pares_envolver(
+    QuarkDoc* d,
+    const GtkTextIter* ini,
+    const GtkTextIter* fin,
+    gunichar abre,
+    gunichar cierra)
 {
     GtkTextBuffer* tb = GTK_TEXT_BUFFER(d->buffer);
     char sa[8], sc[8];
@@ -109,7 +118,7 @@ static void pares_envolver(QuarkDoc* d, const GtkTextIter* ini, const GtkTextIte
 static gboolean pares_escribir(QuarkDoc* d, gunichar c)
 {
     gunichar cierre = par_cierre_de(c);
-    if (c == 0 || (cierre == 0 && !par_es_cierre(c)))
+    if (c == 0 ||(cierre == 0 && !par_es_cierre(c)))
     {
         return FALSE;
     }
@@ -123,6 +132,7 @@ static gboolean pares_escribir(QuarkDoc* d, gunichar c)
         {
             return FALSE;
         }
+
         pares_envolver(d, &ini, &fin, c, cierre);
         return TRUE;
     }
@@ -236,6 +246,7 @@ static gboolean pares_enter(QuarkDoc* d)
         {
             break;
         }
+
         gtk_text_iter_forward_char(&fin);
     }
 
@@ -260,7 +271,7 @@ static gboolean pares_enter(QuarkDoc* d)
     }
 
     char* texto = g_strdup_printf("\n%s%s\n%s", sangria, nivel->str, sangria);
-    int atras = 1 + (int) g_utf8_strlen(sangria, -1);
+    int atras = 1 +(int) g_utf8_strlen(sangria, -1);
 
     gtk_text_buffer_begin_user_action(tb);
     gtk_text_buffer_insert(tb, &cur, texto, -1);
@@ -275,8 +286,12 @@ static gboolean pares_enter(QuarkDoc* d)
     return TRUE;
 }
 
-static gboolean on_tecla_pares(GtkEventControllerKey* ctl, guint keyval, guint keycode,
-                               GdkModifierType estado, gpointer user_data)
+static gboolean on_tecla_pares(
+    GtkEventControllerKey* ctl,
+    guint keyval,
+    guint keycode,
+    GdkModifierType estado,
+    gpointer user_data)
 {
     (void) ctl;
     (void) keycode;
@@ -284,7 +299,7 @@ static gboolean on_tecla_pares(GtkEventControllerKey* ctl, guint keyval, guint k
     QuarkConfig* cfg = quark_config_get_default();
 
     if (!quark_config_get_auto_close_pairs(cfg)
-        || !gtk_text_view_get_editable(GTK_TEXT_VIEW(d->view)))
+        ||!gtk_text_view_get_editable(GTK_TEXT_VIEW(d->view)))
     {
         return FALSE;
     }
@@ -303,14 +318,16 @@ static gboolean on_tecla_pares(GtkEventControllerKey* ctl, guint keyval, guint k
     {
         return pares_enter(d);
     }
+
     return pares_escribir(d, gdk_keyval_to_unicode(keyval));
 }
 
-static void on_tab_middle_click(GtkGestureClick* gesture,
-                                gint n_press,
-                                gdouble x,
-                                gdouble y,
-                                gpointer user_data)
+static void on_tab_middle_click(
+    GtkGestureClick* gesture,
+    gint n_press,
+    gdouble x,
+    gdouble y,
+    gpointer user_data)
 {
     (void) gesture;
     (void) x;
@@ -319,6 +336,7 @@ static void on_tab_middle_click(GtkGestureClick* gesture,
     {
         return;
     }
+
     GtkWidget* close_btn = GTK_WIDGET(user_data);
     if (GTK_IS_BUTTON(close_btn))
     {
@@ -334,11 +352,12 @@ static void doc_free(gpointer p)
     g_free(d);
 }
 
-QuarkDoc* quark_doc_new(GtkNotebook* nb,
-                        GCallback on_close_cb,
-                        GCallback on_modified_cb,
-                        GCallback on_cursor_cb,
-                        gpointer user_data)
+QuarkDoc* quark_doc_new(
+    GtkNotebook* nb,
+    GCallback on_close_cb,
+    GCallback on_modified_cb,
+    GCallback on_cursor_cb,
+    gpointer user_data)
 {
     QuarkDoc* doc = g_new0(QuarkDoc, 1);
 
@@ -428,6 +447,7 @@ QuarkDoc* quark_doc_from_page(GtkWidget* page)
     {
         return NULL;
     }
+
     return g_object_get_data(G_OBJECT(page), "doc");
 }
 
@@ -437,6 +457,7 @@ void quark_doc_apply_settings(QuarkDoc* doc)
     {
         return;
     }
+
     QuarkConfig* cfg = quark_config_get_default();
     QuarkThemeManager* tm = quark_theme_manager_get_default();
 
@@ -480,9 +501,9 @@ gboolean quark_doc_is_modified(QuarkDoc* doc)
 gboolean quark_doc_is_pristine(QuarkDoc* doc)
 {
     return doc != NULL
-        && gtk_source_file_get_location(doc->sfile) == NULL
-        && !quark_doc_is_modified(doc)
-        && gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(doc->buffer)) == 0;
+    && gtk_source_file_get_location(doc->sfile) == NULL
+    && !quark_doc_is_modified(doc)
+    && gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(doc->buffer)) == 0;
 }
 
 char* quark_doc_get_display_name(QuarkDoc* doc)
@@ -496,6 +517,7 @@ char* quark_doc_get_display_name(QuarkDoc* doc)
             return base;
         }
     }
+
     return g_strdup("Sin título");
 }
 
@@ -547,15 +569,17 @@ void quark_doc_detect_language(QuarkDoc* doc)
         {
             gboolean uncertain = FALSE;
             char* ctype = g_content_type_guess(base,
-                                               (const guchar*) sample,
-                                               strlen(sample),
-                                               &uncertain);
+                (const guchar*) sample,
+                strlen(sample),
+                &uncertain);
             if (ctype != NULL && (!uncertain || base != NULL))
             {
                 lang = gtk_source_language_manager_guess_language(lm, base, ctype);
             }
+
             g_free(ctype);
         }
+
         g_free(sample);
     }
 
@@ -571,7 +595,8 @@ gboolean quark_doc_is_c_like(QuarkDoc* doc)
     {
         return FALSE;
     }
+
     const char* id = gtk_source_language_get_id(lang);
     return g_strcmp0(id, "c") == 0 || g_strcmp0(id, "cpp") == 0
-        || g_strcmp0(id, "chdr") == 0 || g_strcmp0(id, "cpphdr") == 0;
+    || g_strcmp0(id, "chdr") == 0 || g_strcmp0(id, "cpphdr") == 0;
 }

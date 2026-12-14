@@ -45,11 +45,17 @@ static QuarkFormatoOpciones normalizar_opciones(const QuarkFormatoOpciones* in)
     opt.ancho_sangria = CLAMP(opt.ancho_sangria, 2, 16);
     opt.usar_espacios = !!opt.usar_espacios;
     opt.insertar_llaves = !!opt.insertar_llaves;
-    if (opt.limite_columna < 40) opt.limite_columna = COL_LIMITE_DEF;
+    if (opt.limite_columna < 40)
+    {
+        opt.limite_columna = COL_LIMITE_DEF;
+    }
+
     return opt;
 }
 
-G_DEFINE_QUARK(quark-formato-error, quark_formato_error)
+G_DEFINE_QUARK(
+    quark - formato - error,
+    quark_formato_error)
 
 /* ------------------------------------------------------------------------- */
 /* Tokens                                                                    */
@@ -57,22 +63,22 @@ G_DEFINE_QUARK(quark-formato-error, quark_formato_error)
 
 typedef enum
 {
-    K_PAL,   /* identificador o palabra clave */
+    K_PAL, /* identificador o palabra clave */
     K_NUM,
     K_CAD,
     K_CHR,
-    K_CBLQ,  /* comentario de bloque */
-    K_CLIN,  /* comentario de línea */
-    K_PP,    /* directiva del preprocesador (línea lógica completa) */
+    K_CBLQ, /* comentario de bloque */
+    K_CLIN, /* comentario de línea */
+    K_PP, /* directiva del preprocesador (línea lógica completa) */
     K_PUN
 } Clase;
 
 enum
 {
     ROL_NINGUNO = 0,
-    ROL_BLOQUE,  /* función, if, for, while, switch, bloque suelto */
-    ROL_INIT,    /* inicializador o literal compuesto */
-    ROL_STRUCT,  /* cuerpo de struct/union */
+    ROL_BLOQUE, /* función, if, for, while, switch, bloque suelto */
+    ROL_INIT, /* inicializador o literal compuesto */
+    ROL_STRUCT, /* cuerpo de struct/union */
     ROL_ENUM
 };
 
@@ -80,22 +86,22 @@ typedef struct
 {
     Clase clase;
     char* txt;
-    int nl;       /* saltos de línea antes del token en el original */
-    int sp;       /* espacios antes, en la misma línea del original */
-    int col;      /* columna original donde empieza */
-    int linea;    /* línea original (para los mensajes de error) */
-    int par;      /* token pareja de ( [ { ) ] } */
+    int nl; /* saltos de línea antes del token en el original */
+    int sp; /* espacios antes, en la misma línea del original */
+    int col; /* columna original donde empieza */
+    int linea; /* línea original (para los mensajes de error) */
+    int par; /* token pareja de ( [ { ) ] } */
     gboolean sint;
 
     /* anotaciones */
-    int rol;      /* de { y }: ROL_* */
-    gboolean ctrl;         /* { } de un bloque de if/for/while/switch/else/do */
-    gboolean cola_do;      /* `while` que cierra un do { } while (...) */
+    int rol; /* de { y }: ROL_* */
+    gboolean ctrl; /* { } de un bloque de if/for/while/switch/else/do */
+    gboolean cola_do; /* `while` que cierra un do { } while (...) */
     gboolean unario;
     gboolean postfijo;
-    gboolean amb;          /* * o & ambiguo (declaración o multiplicación): se respeta su espaciado */
-    gboolean cast_cierre;  /* ) que cierra un cast */
-    int etiqueta;          /* de ':' -> 1 case/default, 2 goto */
+    gboolean amb; /* * o & ambiguo (declaración o multiplicación): se respeta su espaciado */
+    gboolean cast_cierre; /* ) que cierra un cast */
+    int etiqueta; /* de ':' -> 1 case/default, 2 goto */
 } Tok;
 
 typedef struct
@@ -147,7 +153,7 @@ static Tok* lista_anadir(Lista* L)
     }
 
     Tok* t = &L->v[L->n++];
-    memset(t, 0, sizeof *t);
+    memset(t, 0, sizeof* t);
     t->par = -1;
     return t;
 }
@@ -220,13 +226,13 @@ static void avanzar_col(const char* s, gsize len, int ancho_tab, int* col)
         }
         else if ((ch & 0xC0) != 0x80)
         {
-            (*col)++;
+            (*col) ++;
         }
     }
 }
 
-static const char* const PUNT3[] = {"<<=", ">>=", "...", NULL};
-static const char* const PUNT2[] = {
+static const char * const PUNT3[] = {"<<=", ">>=", "...", NULL};
+static const char * const PUNT2[] = {
     "->", "++", "--", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||",
     "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##", NULL
 };
@@ -292,7 +298,7 @@ static gboolean prefijo_literal(const char* s, gsize ini, gsize fin)
     return n == 2 && s[ini] == 'u' && s[ini + 1] == '8';
 }
 
-static gboolean emparejar(Lista* L, GError** err)
+static gboolean emparejar(Lista* L, GError**err)
 {
     GArray* pila = g_array_new(FALSE, FALSE, sizeof(int));
     gboolean ok = TRUE;
@@ -325,13 +331,13 @@ static gboolean emparejar(Lista* L, GError** err)
 
             int j = g_array_index(pila, int, pila->len - 1);
             char a = L->v[j].txt[0];
-            gboolean casan = (a == '(' && x == ')') || (a == '[' && x == ']') || (a == '{' && x == '}');
+            gboolean casan = (a == '(' && x == ')') ||(a == '[' && x == ']') ||(a == '{' && x == '}');
 
             if (!casan)
             {
                 g_set_error(err, QUARK_FORMATO_ERROR, QUARK_FORMATO_ERROR_LLAVES,
                             "«%c» (línea %d) no corresponde con «%c» de la línea %d",
-                            x, t->linea, a, L->v[j].linea);
+                    x, t->linea, a, L->v[j].linea);
                 ok = FALSE;
                 break;
             }
@@ -354,7 +360,7 @@ static gboolean emparejar(Lista* L, GError** err)
     return ok;
 }
 
-static Lista* lexer(const char* s, int ancho_tab, GError** err)
+static Lista* lexer(const char* s, int ancho_tab, GError**err)
 {
     Lista* L = lista_nueva();
     const gsize len = strlen(s);
@@ -411,7 +417,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
                 return NULL;
             }
 
-            i = (gsize) (fin - s) + 2;
+            i = (gsize)(fin - s) + 2;
             clase = K_CBLQ;
         }
         else if (ch == '/' && s[i + 1] == '/')
@@ -448,7 +454,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
                         return NULL;
                     }
 
-                    i = (gsize) (fin - s) + 2;
+                    i = (gsize)(fin - s) + 2;
                 }
                 else
                 {
@@ -466,7 +472,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
             {
                 g_set_error(err, QUARK_FORMATO_ERROR, QUARK_FORMATO_ERROR_LEXICO,
                             ch == '"' ? "Cadena sin cerrar (línea %d)" : "Carácter sin cerrar (línea %d)",
-                            linea_ini);
+                    linea_ini);
                 lista_liberar(L);
                 return NULL;
             }
@@ -474,7 +480,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
             i = fin;
             clase = ch == '"' ? K_CAD : K_CHR;
         }
-        else if (g_ascii_isdigit((guchar) ch) || (ch == '.' && g_ascii_isdigit((guchar) s[i + 1])))
+        else if (g_ascii_isdigit((guchar) ch) ||(ch == '.' && g_ascii_isdigit((guchar) s[i + 1])))
         {
             i++;
 
@@ -489,7 +495,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
                     i++;
                 }
                 else if ((s[i] == '+' || s[i] == '-')
-                         && (s[i - 1] == 'e' || s[i - 1] == 'E' || s[i - 1] == 'p' || s[i - 1] == 'P'))
+                    && (s[i - 1] == 'e' || s[i - 1] == 'E' || s[i - 1] == 'p' || s[i - 1] == 'P'))
                 {
                     i++;
                 }
@@ -529,7 +535,7 @@ static Lista* lexer(const char* s, int ancho_tab, GError** err)
         }
         else
         {
-            i += (gsize) largo_punt(s + i);
+            i +=(gsize) largo_punt(s + i);
             clase = K_PUN;
         }
 
@@ -664,8 +670,8 @@ static void marcar_cuerpo(const Lista* L, int fin_cab, int* abre, int* cierra)
         e++;
     }
 
-    abre[fin_cab]++;
-    cierra[e]++;
+    abre[fin_cab] ++;
+    cierra[e] ++;
 }
 
 static void anadir_sintetico(Lista* M, const char* txt)
@@ -676,7 +682,7 @@ static void anadir_sintetico(Lista* M, const char* txt)
     t->sint = TRUE;
 }
 
-static Lista* insertar_llaves(Lista* L, GError** err)
+static Lista* insertar_llaves(Lista* L, GError**err)
 {
     const int n = L->n;
     int* abre = g_new0(int, n);
@@ -691,7 +697,7 @@ static Lista* insertar_llaves(Lista* L, GError** err)
             continue;
         }
 
-        if (es_w(t, "if") || es_w(t, "for") || (es_w(t, "while") && !t->cola_do))
+        if (es_w(t, "if") || es_w(t, "for") ||(es_w(t, "while") && !t->cola_do))
         {
             int p = sig_desde(L, i + 1);
 
@@ -761,7 +767,7 @@ static Lista* insertar_llaves(Lista* L, GError** err)
 
 static gboolean tipo_conocido(const char* w)
 {
-    static const char* const claves[] = {
+    static const char * const claves[] = {
         "void", "char", "short", "int", "long", "float", "double", "signed", "unsigned",
         "const", "volatile", "struct", "union", "enum", "_Bool", "bool", "size_t", "ssize_t",
         "gboolean", "gchar", "guchar", "gint", "guint", "glong", "gulong", "gshort", "gushort",
@@ -801,14 +807,14 @@ static gboolean tipo_conocido(const char* w)
 static gboolean pal_antes_operando(const char* w)
 {
     return strcmp(w, "return") == 0 || strcmp(w, "case") == 0 || strcmp(w, "else") == 0
-           || strcmp(w, "do") == 0 || strcmp(w, "goto") == 0;
+    || strcmp(w, "do") == 0 || strcmp(w, "goto") == 0;
 }
 
 /* Palabras que llevan un espacio antes del paréntesis: if (, for (, while (... */
 static gboolean pal_espacio_paren(const char* w)
 {
     return strcmp(w, "if") == 0 || strcmp(w, "for") == 0 || strcmp(w, "while") == 0
-           || strcmp(w, "switch") == 0 || strcmp(w, "return") == 0 || strcmp(w, "case") == 0;
+    || strcmp(w, "switch") == 0 || strcmp(w, "return") == 0 || strcmp(w, "case") == 0;
 }
 
 static gboolean es_llamada_o_decl(const Tok* p)
@@ -819,12 +825,12 @@ static gboolean es_llamada_o_decl(const Tok* p)
     }
 
     return strcmp(p->txt, "sizeof") != 0 && strcmp(p->txt, "defined") != 0
-           && strcmp(p->txt, "typeof") != 0 && strcmp(p->txt, "else") != 0 && strcmp(p->txt, "do") != 0;
+    && strcmp(p->txt, "typeof") != 0 && strcmp(p->txt, "else") != 0 && strcmp(p->txt, "do") != 0;
 }
 
 static void clasificar_llaves(Lista* L)
 {
-    GArray* pila = g_array_new(FALSE, FALSE, sizeof(int));  /* roles de las { abiertas */
+    GArray* pila = g_array_new(FALSE, FALSE, sizeof(int)); /* roles de las { abiertas */
 
     for (int i = 0; i < L->n; i++)
     {
@@ -880,12 +886,12 @@ static void clasificar_llaves(Lista* L)
                     else
                     {
                         ctrl = es_w(&L->v[r], "if") || es_w(&L->v[r], "for")
-                               || es_w(&L->v[r], "while") || es_w(&L->v[r], "switch");
+                        || es_w(&L->v[r], "while") || es_w(&L->v[r], "switch");
                     }
                 }
                 else if (r >= 0 && !es_p(&L->v[r], ")") && !es_p(&L->v[r], "]"))
                 {
-                    rol = ROL_INIT;  /* literal compuesto: (Tipo){ ... } */
+                    rol = ROL_INIT; /* literal compuesto: (Tipo){ ... } */
                 }
             }
             else if (es_p(tp, "]"))
@@ -991,7 +997,7 @@ static gboolean es_cast(const Lista* L, int a)
 
     int s = sig_desde(L, c + 1);
 
-    if (!hay_pal || !hay_tipo || s >= L->n)
+    if (!hay_pal ||!hay_tipo || s >= L->n)
     {
         return FALSE;
     }
@@ -999,14 +1005,14 @@ static gboolean es_cast(const Lista* L, int a)
     const Tok* ts = &L->v[s];
 
     return ts->clase == K_PAL || ts->clase == K_NUM || ts->clase == K_CAD || ts->clase == K_CHR
-           || es_p(ts, "(") || es_p(ts, "{") || es_p(ts, "!") || es_p(ts, "~") || es_p(ts, "-")
-           || es_p(ts, "+") || es_p(ts, "*") || es_p(ts, "&") || es_p(ts, "++") || es_p(ts, "--");
+    || es_p(ts, "(") || es_p(ts, "{") || es_p(ts, "!") || es_p(ts, "~") || es_p(ts, "-")
+    || es_p(ts, "+") || es_p(ts, "*") || es_p(ts, "&") || es_p(ts, "++") || es_p(ts, "--");
 }
 
 static gboolean es_op_unario_posible(const Tok* t)
 {
     return es_p(t, "+") || es_p(t, "-") || es_p(t, "*") || es_p(t, "&") || es_p(t, "!")
-           || es_p(t, "~") || es_p(t, "++") || es_p(t, "--");
+    || es_p(t, "~") || es_p(t, "++") || es_p(t, "--");
 }
 
 static void marcar_operadores(Lista* L)
@@ -1023,7 +1029,7 @@ static void marcar_operadores(Lista* L)
     {
         Tok* t = &L->v[i];
 
-        if (t->clase != K_PUN || !es_op_unario_posible(t))
+        if (t->clase != K_PUN ||!es_op_unario_posible(t))
         {
             continue;
         }
@@ -1079,7 +1085,7 @@ static void marcar_operadores(Lista* L)
         }
         else if (es_p(t, "*") && prev_ptr)
         {
-            t->amb = TRUE;  /* ** en una declaración */
+            t->amb = TRUE; /* ** en una declaración */
         }
         else
         {
@@ -1150,15 +1156,15 @@ static void marcar_etiquetas(Lista* L)
             int s = sig_desde(L, i + 1);
             int s2 = s < L->n ? sig_desde(L, s + 1) : L->n;
 
-            if (s >= L->n || !es_p(&L->v[s], ":") || (s2 < L->n && es_p(&L->v[s2], ":")))
+            if (s >= L->n ||!es_p(&L->v[s], ":") ||(s2 < L->n && es_p(&L->v[s2], ":")))
             {
                 continue;
             }
 
             int p = ant_sig(L, i - 1);
             gboolean ini = p < 0 || es_p(&L->v[p], ";") || es_p(&L->v[p], "{")
-                           || (es_p(&L->v[p], "}") && L->v[p].rol != ROL_INIT)
-                           || (es_p(&L->v[p], ":") && L->v[p].etiqueta > 0);
+            ||(es_p(&L->v[p], "}") && L->v[p].rol != ROL_INIT)
+            ||(es_p(&L->v[p], ":") && L->v[p].etiqueta > 0);
 
             if (ini && !es_w(t, "else") && !es_w(t, "do") && !es_w(t, "return"))
             {
@@ -1202,7 +1208,7 @@ static int espacio_antes(const Lista* L, int i)
     const gboolean cp = c->clase == K_PUN;
     const gboolean pp = p->clase == K_PUN;
 
-    if ((pp && p->amb) || (cp && c->amb))
+    if ((pp && p->amb) ||(cp && c->amb))
     {
         return c->sp > 0 ? 1 : 0;
     }
@@ -1284,7 +1290,7 @@ static int espacio_antes(const Lista* L, int i)
 
     if (cp && es_p(c, "["))
     {
-        return (p->clase == K_PAL || (pp && (es_p(p, ")") || es_p(p, "]")))) ? 0 : 1;
+        return (p->clase == K_PAL ||(pp && (es_p(p, ")") || es_p(p, "]")))) ? 0 : 1;
     }
 
     if (cp && es_p(c, ":") && c->etiqueta > 0)
@@ -1318,7 +1324,7 @@ static int ancho_cola(const Lista* L, int c)
     {
         const Tok* t = &L->v[k];
 
-        if (t->nl > 0 || es_ruido(t) || (es_p(t, "{") && t->rol != ROL_INIT))
+        if (t->nl > 0 || es_ruido(t) ||(es_p(t, "{") && t->rol != ROL_INIT))
         {
             break;
         }
@@ -1355,14 +1361,14 @@ enum
 typedef struct
 {
     int tipo;
-    int inner;       /* sangría de los elementos o sentencias */
-    int close;       /* sangría del cierre */
-    int cont;        /* (F_PAREN) columna de las líneas de continuación */
-    int case_extra;  /* (F_BLOQUE) sangría adicional dentro de un case */
-    gboolean multi;     /* { y } en líneas propias */
-    gboolean explotar;  /* salto tras cada coma de primer nivel */
+    int inner; /* sangría de los elementos o sentencias */
+    int close; /* sangría del cierre */
+    int cont; /* (F_PAREN) columna de las líneas de continuación */
+    int case_extra; /* (F_BLOQUE) sangría adicional dentro de un case */
+    gboolean multi; /* { y } en líneas propias */
+    gboolean explotar; /* salto tras cada coma de primer nivel */
     gboolean ctrl;
-    gboolean estruct;   /* struct/union/enum: tras } puede seguir un declarador */
+    gboolean estruct; /* struct/union/enum: tras } puede seguir un declarador */
 } Frame;
 
 typedef struct
@@ -1372,8 +1378,8 @@ typedef struct
     GString* out;
     GArray* pila;
     int col;
-    int ind_linea;  /* sangría de la línea actual */
-    int ind_stmt;   /* sangría de la primera línea de la sentencia en curso */
+    int ind_linea; /* sangría de la línea actual */
+    int ind_stmt; /* sangría de la primera línea de la sentencia en curso */
     gboolean primero;
     gboolean linea_vacia;
     gboolean forzar_nl;
@@ -1420,10 +1426,12 @@ static void emitir_sangria(Est* e, int n)
         {
             g_string_append_c(e->out, '\t');
         }
+
         for (int k = 0; k < resto; k++)
         {
             g_string_append_c(e->out, ' ');
         }
+
         e->col += n;
     }
     else
@@ -1463,19 +1471,19 @@ static int sangria_base(Est* e, gboolean es_label, gboolean era_inicio)
 
     switch (f->tipo)
     {
-        case F_PAREN:
-            return f->cont;
+    case F_PAREN:
+        return f->cont;
 
-        case F_INIT:
-            return f->inner;
+    case F_INIT:
+        return f->inner;
 
-        default:
-            if (era_inicio)
-            {
-                return es_label ? f->inner : f->inner + f->case_extra;
-            }
+    default:
+        if (era_inicio)
+        {
+            return es_label ? f->inner : f->inner + f->case_extra;
+        }
 
-            return e->ind_stmt + paso;
+        return e->ind_stmt + paso;
     }
 }
 
@@ -1563,7 +1571,7 @@ static int ancho_operando(const Lista* L, int i, int esp)
 
         if (prof == 0
             && (es_p(t, "&&") || es_p(t, "||") || es_p(t, ";") || es_p(t, ",") || es_p(t, "?")
-                || es_p(t, ":") || es_p(t, ")") || es_p(t, "]") || es_p(t, "}") || es_p(t, "{")))
+            || es_p(t, ":") || es_p(t, ")") || es_p(t, "]") || es_p(t, "}") || es_p(t, "{")))
         {
             if (es_p(t, ")") || es_p(t, ";"))
             {
@@ -1598,7 +1606,7 @@ static gboolean necesita_envolver(Est* e, int i, int esp)
         return FALSE;
     }
 
-    if (es_p(c, "&&") || es_p(c, "||") || (c->clase == K_CAD && i > 0 && L->v[i - 1].clase == K_CAD))
+    if (es_p(c, "&&") || es_p(c, "||") ||(c->clase == K_CAD && i > 0 && L->v[i - 1].clase == K_CAD))
     {
         return e->col + ancho_operando(L, i, esp) > e->opt.limite_columna;
     }
@@ -1613,7 +1621,7 @@ static gboolean decidir_explotar(Est* e, int a)
     int cierre = L->v[a].par;
     int p = ant_sig(L, a - 1);
 
-    if (p < 0 || !es_llamada_o_decl(&L->v[p]))
+    if (p < 0 ||!es_llamada_o_decl(&L->v[p]))
     {
         return FALSE;
     }
@@ -1733,7 +1741,7 @@ static gboolean es_macro_mayusculas(const char* w)
 {
     gboolean mayus = FALSE;
 
-    for (const char* q = w; *q != '\0'; q++)
+    for (const char * q = w; *q != '\0'; q++)
     {
         if (g_ascii_isupper(*q))
         {
@@ -1750,7 +1758,7 @@ static gboolean es_macro_mayusculas(const char* w)
 
 static void emitir_pp(Est* e, const char* txt)
 {
-    gchar** lineas = g_strsplit(txt, "\n", -1);
+    gchar**lineas = g_strsplit(txt, "\n", -1);
 
     for (int k = 0; lineas[k] != NULL; k++)
     {
@@ -1782,7 +1790,7 @@ static void emitir_comentario(Est* e, const Tok* c, int col_ini)
         return;
     }
 
-    gchar** lineas = g_strsplit(c->txt, "\n", -1);
+    gchar**lineas = g_strsplit(c->txt, "\n", -1);
     const int delta = col_ini - c->col;
 
     for (int k = 0; lineas[k] != NULL; k++)
@@ -1885,7 +1893,7 @@ static void procesar_directiva(Est* e, int i)
 static gboolean es_inicio_control(const Tok* c)
 {
     return (es_w(c, "if") || es_w(c, "for") || es_w(c, "while") || es_w(c, "switch") || es_w(c, "do"))
-           && !c->cola_do;
+    && !c->cola_do;
 }
 
 static void procesar_codigo(Est* e, int i)
@@ -1935,7 +1943,7 @@ static void procesar_codigo(Est* e, int i)
             blancas = 1;
         }
 
-        if (es_w(c, "else") || (es_p(c, "{") && c->rol != ROL_INIT))
+        if (es_w(c, "else") ||(es_p(c, "{") && c->rol != ROL_INIT))
         {
             blancas = 0;
         }
@@ -1980,7 +1988,7 @@ static void procesar_codigo(Est* e, int i)
         nf.close = e->ind_linea;
 
         gboolean alineado = i + 1 < L->n && L->v[i + 1].nl == 0 && L->v[i + 1].clase != K_CLIN
-                            && !es_p(&L->v[i + 1], ")") && !es_p(&L->v[i + 1], "]");
+        && !es_p(&L->v[i + 1], ")") && !es_p(&L->v[i + 1], "]");
 
         nf.cont = alineado ? e->col : e->ind_linea + e->opt.ancho_sangria;
 
@@ -2009,12 +2017,12 @@ static void procesar_codigo(Est* e, int i)
             if (p >= 0 && L->v[p].clase == K_PAL && es_macro_mayusculas(L->v[p].txt)
                 && s < L->n && L->v[s].nl > 0 && L->v[s].clase == K_PAL)
             {
-                e->inicio_stmt = TRUE;  /* invocación de macro sin ; */
+                e->inicio_stmt = TRUE; /* invocación de macro sin ; */
             }
             else if (p >= 0 && L->v[p].clase == K_PAL
-                     && (es_w(&L->v[p], "if") || es_w(&L->v[p], "for")
-                         || (es_w(&L->v[p], "while") && !L->v[p].cola_do))
-                     && s < L->n && !es_p(&L->v[s], "{") && !es_p(&L->v[s], ";"))
+                && (es_w(&L->v[p], "if") || es_w(&L->v[p], "for")
+                ||(es_w(&L->v[p], "while") && !L->v[p].cola_do))
+                && s < L->n && !es_p(&L->v[s], "{") && !es_p(&L->v[s], ";"))
             {
                 e->forzar_nl = TRUE;
             }
@@ -2072,8 +2080,8 @@ static void procesar_codigo(Est* e, int i)
         {
             int s = sig_desde(L, i + 1);
             gboolean sigue = s < L->n
-                             && (es_p(&L->v[s], ";") || es_p(&L->v[s], ",") || es_p(&L->v[s], ")")
-                                 || (fr.estruct && (L->v[s].clase == K_PAL || es_p(&L->v[s], "*"))));
+            && (es_p(&L->v[s], ";") || es_p(&L->v[s], ",") || es_p(&L->v[s], ")")
+                ||(fr.estruct && (L->v[s].clase == K_PAL || es_p(&L->v[s], "*"))));
 
             e->forzar_nl = !sigue;
             e->inicio_stmt = !sigue;
@@ -2148,7 +2156,7 @@ static char* normalizar_saltos(const char* s)
 {
     GString* r = g_string_sized_new(strlen(s));
 
-    for (const char* p = s; *p != '\0'; p++)
+    for (const char * p = s; *p != '\0'; p++)
     {
         if (*p == '\r')
         {
@@ -2182,7 +2190,10 @@ static void marcar_cola_do_sin_llaves(Lista* L)
     }
 }
 
-char* quark_formatear_c_interno_opciones(const char* codigo, const QuarkFormatoOpciones* opts, GError** err)
+char* quark_formatear_c_interno_opciones(
+    const char* codigo,
+    const QuarkFormatoOpciones* opts,
+    GError**err)
 {
     g_return_val_if_fail(codigo != NULL, NULL);
 
@@ -2208,7 +2219,7 @@ char* quark_formatear_c_interno_opciones(const char* codigo, const QuarkFormatoO
     if (L->n == 0)
     {
         lista_liberar(L);
-        return g_strdup(codigo);  /* vacío o solo espacios */
+        return g_strdup(codigo); /* vacío o solo espacios */
     }
 
     Lista* M = L;
@@ -2243,7 +2254,7 @@ char* quark_formatear_c_interno_opciones(const char* codigo, const QuarkFormatoO
     return g_string_free(out, FALSE);
 }
 
-char* quark_formatear_c_interno(const char* codigo, GError** err)
+char* quark_formatear_c_interno(const char* codigo, GError**err)
 {
     return quark_formatear_c_interno_opciones(codigo, NULL, err);
 }
@@ -2273,15 +2284,15 @@ gboolean quark_clang_format_disponible(void)
     return si;
 }
 
-static char* ejecutar_clang(const char* exe, const char* estilo, const char* codigo, GError** err)
+static char* ejecutar_clang(const char* exe, const char* estilo, const char* codigo, GError**err)
 {
     char* arg_estilo = g_strconcat("--style={", estilo, "}", NULL);
-    const char* argv[] = {exe, "--assume-filename=quark.c", arg_estilo, NULL};
+    const char * argv[] = {exe, "--assume-filename=quark.c", arg_estilo, NULL};
     GError* e = NULL;
     GSubprocess* proc = g_subprocess_newv(argv,
                                           G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE
-                                              | G_SUBPROCESS_FLAGS_STDERR_PIPE,
-                                          &e);
+        | G_SUBPROCESS_FLAGS_STDERR_PIPE,
+        &e);
     g_free(arg_estilo);
 
     if (proc == NULL)
@@ -2340,7 +2351,10 @@ static char* ejecutar_clang(const char* exe, const char* estilo, const char* cod
     return salida;
 }
 
-char* quark_formatear_c_clang_opciones(const char* codigo, const QuarkFormatoOpciones* opts, GError** err)
+char* quark_formatear_c_clang_opciones(
+    const char* codigo,
+    const QuarkFormatoOpciones* opts,
+    GError**err)
 {
     g_return_val_if_fail(codigo != NULL, NULL);
 
@@ -2378,14 +2392,17 @@ char* quark_formatear_c_clang_opciones(const char* codigo, const QuarkFormatoOpc
     return r;
 }
 
-char* quark_formatear_c_clang(const char* codigo, GError** err)
+char* quark_formatear_c_clang(const char* codigo, GError**err)
 {
     return quark_formatear_c_clang_opciones(codigo, NULL, err);
 }
 
-char* quark_formatear_c_opciones(const char* codigo, QuarkFormatoMotor motor,
-                                 const QuarkFormatoOpciones* opts,
-                                 gboolean* uso_alternativa, GError** err)
+char* quark_formatear_c_opciones(
+    const char* codigo,
+    QuarkFormatoMotor motor,
+    const QuarkFormatoOpciones* opts,
+    gboolean* uso_alternativa,
+    GError**err)
 {
     if (uso_alternativa != NULL)
     {
@@ -2396,7 +2413,7 @@ char* quark_formatear_c_opciones(const char* codigo, QuarkFormatoMotor motor,
     {
         const char* pref = g_getenv("QUARK_FORMATEADOR");
         motor = (pref != NULL && g_ascii_strcasecmp(pref, "clang-format") == 0) ? QUARK_FORMATO_CLANG
-                                                                                : QUARK_FORMATO_INTERNO;
+        : QUARK_FORMATO_INTERNO;
     }
 
     if (motor == QUARK_FORMATO_CLANG)
@@ -2420,13 +2437,16 @@ char* quark_formatear_c_opciones(const char* codigo, QuarkFormatoMotor motor,
     return quark_formatear_c_interno_opciones(codigo, opts, err);
 }
 
-char* quark_formatear_c_con(const char* codigo, QuarkFormatoMotor motor,
-                            gboolean* uso_alternativa, GError** err)
+char* quark_formatear_c_con(
+    const char* codigo,
+    QuarkFormatoMotor motor,
+    gboolean* uso_alternativa,
+    GError**err)
 {
     return quark_formatear_c_opciones(codigo, motor, NULL, uso_alternativa, err);
 }
 
-char* quark_formatear_c(const char* codigo, GError** err)
+char* quark_formatear_c(const char* codigo, GError**err)
 {
     return quark_formatear_c_opciones(codigo, QUARK_FORMATO_AUTO, NULL, NULL, err);
 }
@@ -2453,6 +2473,7 @@ glong quark_formato_mapear_posicion(const char* original, const char* formateado
     {
         return 0;
     }
+
     if (pos == total)
     {
         return total_fmt;
@@ -2488,7 +2509,7 @@ glong quark_formato_mapear_posicion(const char* original, const char* formateado
     glong idx = 0;
     glong cuenta = 0;
 
-    for (const char* r = formateado; *r != '\0'; r = g_utf8_next_char(r), idx++)
+    for (const char * r = formateado; *r != '\0'; r = g_utf8_next_char(r), idx++)
     {
         if (!car_significativo(g_utf8_get_char(r)))
         {

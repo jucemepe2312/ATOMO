@@ -50,8 +50,8 @@ enum
     N_SIGNALS
 };
 
-static GParamSpec* props[N_PROPS] = { NULL };
-static guint signals[N_SIGNALS] = { 0 };
+static GParamSpec * props[N_PROPS] = {NULL};
+static guint signals[N_SIGNALS] = {0};
 
 struct _QuarkConfig
 {
@@ -100,17 +100,19 @@ typedef struct
 } DefaultAccel;
 
 static const DefaultAccel DEFAULT_ACCELS[] = {
-    { "win.nuevo", "<Control>n" },
-    { "win.abrir", "<Control>o" },
-    { "win.abrir-carpeta", "<Control><Shift>o" },
-    { "win.guardar", "<Control>s" },
-    { "win.guardar-como", "<Control><Shift>s" },
-    { "win.formatear", "<Control><Shift>i" },
-    { "win.cerrar-pestana", "<Control>w" },
-    { "win.sidebar", "<Control>b" },
-    { "win.terminal", "<Control>j" },
-    { "win.toggle-theme", "<Control><Shift>d" },
-    { "win.preferences", "<Control>comma" },
+    {
+        "win.nuevo", "<Control>n"
+    },
+    {"win.abrir", "<Control>o"},
+    {"win.abrir-carpeta", "<Control><Shift>o"},
+    {"win.guardar", "<Control>s"},
+    {"win.guardar-como", "<Control><Shift>s"},
+    {"win.formatear", "<Control><Shift>i"},
+    {"win.cerrar-pestana", "<Control>w"},
+    {"win.sidebar", "<Control>b"},
+    {"win.terminal", "<Control>j"},
+    {"win.toggle-theme", "<Control><Shift>d"},
+    {"win.preferences", "<Control>comma"},
 };
 
 typedef struct
@@ -120,10 +122,12 @@ typedef struct
 } DefaultFormatter;
 
 static const DefaultFormatter DEFAULT_FORMATTERS[] = {
-    { "c", "internal" },
-    { "cpp", "clang-format" },
-    { "python", "ruff format" },
-    { "javascript", "prettier" },
+    {
+        "c", "internal"
+    },
+    {"cpp", "clang-format"},
+    {"python", "ruff format"},
+    {"javascript", "prettier"},
 };
 
 static GtkWrapMode wrap_from_nick(const char* nick)
@@ -132,14 +136,17 @@ static GtkWrapMode wrap_from_nick(const char* nick)
     {
         return GTK_WRAP_NONE;
     }
+
     if (g_strcmp0(nick, "word") == 0)
     {
         return GTK_WRAP_WORD;
     }
+
     if (g_strcmp0(nick, "char") == 0)
     {
         return GTK_WRAP_CHAR;
     }
+
     return GTK_WRAP_WORD_CHAR;
 }
 
@@ -147,10 +154,14 @@ static const char* wrap_to_nick(GtkWrapMode mode)
 {
     switch (mode)
     {
-        case GTK_WRAP_NONE: return "none";
-        case GTK_WRAP_WORD: return "word";
-        case GTK_WRAP_CHAR: return "char";
-        default: return "word-char";
+    case GTK_WRAP_NONE:
+        return "none";
+    case GTK_WRAP_WORD:
+        return "word";
+    case GTK_WRAP_CHAR:
+        return "char";
+    default:
+        return "word-char";
     }
 }
 
@@ -158,9 +169,12 @@ static const char* theme_mode_to_nick(QuarkThemeMode mode)
 {
     switch (mode)
     {
-        case QUARK_THEME_MODE_AUTO: return "auto";
-        case QUARK_THEME_MODE_LIGHT: return "light";
-        default: return "dark";
+    case QUARK_THEME_MODE_AUTO:
+        return "auto";
+    case QUARK_THEME_MODE_LIGHT:
+        return "light";
+    default:
+        return "dark";
     }
 }
 
@@ -170,10 +184,12 @@ static QuarkThemeMode theme_mode_from_nick(const char* nick)
     {
         return QUARK_THEME_MODE_AUTO;
     }
+
     if (g_strcmp0(nick, "light") == 0)
     {
         return QUARK_THEME_MODE_LIGHT;
     }
+
     return QUARK_THEME_MODE_DARK;
 }
 
@@ -181,9 +197,12 @@ static const char* density_to_nick(QuarkUiDensity d)
 {
     switch (d)
     {
-        case QUARK_DENSITY_COMPACT: return "compact";
-        case QUARK_DENSITY_COMFORTABLE: return "comfortable";
-        default: return "expressive";
+    case QUARK_DENSITY_COMPACT:
+        return "compact";
+    case QUARK_DENSITY_COMFORTABLE:
+        return "comfortable";
+    default:
+        return "expressive";
     }
 }
 
@@ -193,10 +212,12 @@ static QuarkUiDensity density_from_nick(const char* nick)
     {
         return QUARK_DENSITY_COMPACT;
     }
+
     if (g_strcmp0(nick, "expressive") == 0)
     {
         return QUARK_DENSITY_EXPRESSIVE;
     }
+
     return QUARK_DENSITY_COMFORTABLE;
 }
 
@@ -227,6 +248,7 @@ static void migrate_legacy_config(QuarkConfig* self)
             quark_config_set_theme_mode(self, QUARK_THEME_MODE_LIGHT);
             quark_config_set_theme_id(self, "material-light");
         }
+
         g_free(tema);
 
         GError* err = NULL;
@@ -235,6 +257,7 @@ static void migrate_legacy_config(QuarkConfig* self)
         {
             quark_config_set_auto_close_pairs(self, auto_close);
         }
+
         g_clear_error(&err);
     }
 
@@ -261,6 +284,7 @@ static GSettings* create_settings_with_ini(const char* ini_path)
         {
             g_clear_error(&err);
         }
+
         g_free(schemas_dir);
     }
 
@@ -469,62 +493,162 @@ static void quark_config_get_property(GObject* obj, guint prop_id, GValue* val, 
     QuarkConfig* self = QUARK_CONFIG(obj);
     switch (prop_id)
     {
-        case PROP_THEME_MODE: g_value_set_int(val, self->theme_mode); break;
-        case PROP_THEME_ID: g_value_set_string(val, self->theme_id); break;
-        case PROP_USE_DYNAMIC_PALETTE: g_value_set_boolean(val, self->use_dynamic_palette); break;
-        case PROP_SEED_COLOR: g_value_set_string(val, self->seed_color); break;
-        case PROP_UI_DENSITY: g_value_set_int(val, self->ui_density); break;
-        case PROP_EDITOR_FONT: g_value_set_string(val, self->editor_font); break;
-        case PROP_TAB_WIDTH: g_value_set_int(val, self->tab_width); break;
-        case PROP_INSERT_SPACES: g_value_set_boolean(val, self->insert_spaces); break;
-        case PROP_SHOW_LINE_NUMBERS: g_value_set_boolean(val, self->show_line_numbers); break;
-        case PROP_HIGHLIGHT_CURRENT_LINE: g_value_set_boolean(val, self->highlight_current_line); break;
-        case PROP_WRAP_MODE: g_value_set_int(val, self->wrap_mode); break;
-        case PROP_AUTO_CLOSE_PAIRS: g_value_set_boolean(val, self->auto_close_pairs); break;
-        case PROP_AUTOCOMPLETE_ENABLED: g_value_set_boolean(val, self->autocomplete_enabled); break;
-        case PROP_FORMAT_ENGINE: g_value_set_string(val, self->format_engine); break;
-        case PROP_SYNC_SOURCE_SCHEME: g_value_set_boolean(val, self->sync_source_scheme); break;
-        case PROP_SOURCE_SCHEME_ID: g_value_set_string(val, self->source_scheme_id); break;
-        case PROP_TERMINAL_SHELL: g_value_set_string(val, self->terminal_shell); break;
-        case PROP_TERMINAL_FONT: g_value_set_string(val, self->terminal_font); break;
-        case PROP_TERMINAL_OPACITY: g_value_set_double(val, self->terminal_opacity); break;
-        case PROP_TERMINAL_THEME: g_value_set_string(val, self->terminal_theme); break;
-        case PROP_PLUGINS_PATH: g_value_set_string(val, self->plugins_path); break;
-        case PROP_ENABLE_LOGS: g_value_set_boolean(val, self->enable_logs); break;
-        case PROP_SIDEBAR_VISIBLE: g_value_set_boolean(val, self->sidebar_visible); break;
-        default: G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, prop_id, pspec); break;
+    case PROP_THEME_MODE:
+        g_value_set_int(val, self->theme_mode);
+        break;
+    case PROP_THEME_ID:
+        g_value_set_string(val, self->theme_id);
+        break;
+    case PROP_USE_DYNAMIC_PALETTE:
+        g_value_set_boolean(val, self->use_dynamic_palette);
+        break;
+    case PROP_SEED_COLOR:
+        g_value_set_string(val, self->seed_color);
+        break;
+    case PROP_UI_DENSITY:
+        g_value_set_int(val, self->ui_density);
+        break;
+    case PROP_EDITOR_FONT:
+        g_value_set_string(val, self->editor_font);
+        break;
+    case PROP_TAB_WIDTH:
+        g_value_set_int(val, self->tab_width);
+        break;
+    case PROP_INSERT_SPACES:
+        g_value_set_boolean(val, self->insert_spaces);
+        break;
+    case PROP_SHOW_LINE_NUMBERS:
+        g_value_set_boolean(val, self->show_line_numbers);
+        break;
+    case PROP_HIGHLIGHT_CURRENT_LINE:
+        g_value_set_boolean(val, self->highlight_current_line);
+        break;
+    case PROP_WRAP_MODE:
+        g_value_set_int(val, self->wrap_mode);
+        break;
+    case PROP_AUTO_CLOSE_PAIRS:
+        g_value_set_boolean(val, self->auto_close_pairs);
+        break;
+    case PROP_AUTOCOMPLETE_ENABLED:
+        g_value_set_boolean(val, self->autocomplete_enabled);
+        break;
+    case PROP_FORMAT_ENGINE:
+        g_value_set_string(val, self->format_engine);
+        break;
+    case PROP_SYNC_SOURCE_SCHEME:
+        g_value_set_boolean(val, self->sync_source_scheme);
+        break;
+    case PROP_SOURCE_SCHEME_ID:
+        g_value_set_string(val, self->source_scheme_id);
+        break;
+    case PROP_TERMINAL_SHELL:
+        g_value_set_string(val, self->terminal_shell);
+        break;
+    case PROP_TERMINAL_FONT:
+        g_value_set_string(val, self->terminal_font);
+        break;
+    case PROP_TERMINAL_OPACITY:
+        g_value_set_double(val, self->terminal_opacity);
+        break;
+    case PROP_TERMINAL_THEME:
+        g_value_set_string(val, self->terminal_theme);
+        break;
+    case PROP_PLUGINS_PATH:
+        g_value_set_string(val, self->plugins_path);
+        break;
+    case PROP_ENABLE_LOGS:
+        g_value_set_boolean(val, self->enable_logs);
+        break;
+    case PROP_SIDEBAR_VISIBLE:
+        g_value_set_boolean(val, self->sidebar_visible);
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, prop_id, pspec);
+        break;
     }
 }
 
-static void quark_config_set_property(GObject* obj, guint prop_id, const GValue* val, GParamSpec* pspec)
+static void quark_config_set_property(
+    GObject* obj,
+    guint prop_id,
+    const GValue* val,
+    GParamSpec* pspec)
 {
     QuarkConfig* self = QUARK_CONFIG(obj);
     switch (prop_id)
     {
-        case PROP_THEME_MODE: quark_config_set_theme_mode(self, g_value_get_int(val)); break;
-        case PROP_THEME_ID: quark_config_set_theme_id(self, g_value_get_string(val)); break;
-        case PROP_USE_DYNAMIC_PALETTE: quark_config_set_use_dynamic_palette(self, g_value_get_boolean(val)); break;
-        case PROP_SEED_COLOR: quark_config_set_seed_color(self, g_value_get_string(val)); break;
-        case PROP_UI_DENSITY: quark_config_set_ui_density(self, g_value_get_int(val)); break;
-        case PROP_EDITOR_FONT: quark_config_set_editor_font(self, g_value_get_string(val)); break;
-        case PROP_TAB_WIDTH: quark_config_set_tab_width(self, g_value_get_int(val)); break;
-        case PROP_INSERT_SPACES: quark_config_set_insert_spaces(self, g_value_get_boolean(val)); break;
-        case PROP_SHOW_LINE_NUMBERS: quark_config_set_show_line_numbers(self, g_value_get_boolean(val)); break;
-        case PROP_HIGHLIGHT_CURRENT_LINE: quark_config_set_highlight_current_line(self, g_value_get_boolean(val)); break;
-        case PROP_WRAP_MODE: quark_config_set_wrap_mode(self, g_value_get_int(val)); break;
-        case PROP_AUTO_CLOSE_PAIRS: quark_config_set_auto_close_pairs(self, g_value_get_boolean(val)); break;
-        case PROP_AUTOCOMPLETE_ENABLED: quark_config_set_autocomplete_enabled(self, g_value_get_boolean(val)); break;
-        case PROP_FORMAT_ENGINE: quark_config_set_format_engine(self, g_value_get_string(val)); break;
-        case PROP_SYNC_SOURCE_SCHEME: quark_config_set_sync_source_scheme(self, g_value_get_boolean(val)); break;
-        case PROP_SOURCE_SCHEME_ID: quark_config_set_source_scheme_id(self, g_value_get_string(val)); break;
-        case PROP_TERMINAL_SHELL: quark_config_set_terminal_shell(self, g_value_get_string(val)); break;
-        case PROP_TERMINAL_FONT: quark_config_set_terminal_font(self, g_value_get_string(val)); break;
-        case PROP_TERMINAL_OPACITY: quark_config_set_terminal_opacity(self, g_value_get_double(val)); break;
-        case PROP_TERMINAL_THEME: quark_config_set_terminal_theme(self, g_value_get_string(val)); break;
-        case PROP_PLUGINS_PATH: quark_config_set_plugins_path(self, g_value_get_string(val)); break;
-        case PROP_ENABLE_LOGS: quark_config_set_enable_logs(self, g_value_get_boolean(val)); break;
-        case PROP_SIDEBAR_VISIBLE: quark_config_set_sidebar_visible(self, g_value_get_boolean(val)); break;
-        default: G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, prop_id, pspec); break;
+    case PROP_THEME_MODE:
+        quark_config_set_theme_mode(self, g_value_get_int(val));
+        break;
+    case PROP_THEME_ID:
+        quark_config_set_theme_id(self, g_value_get_string(val));
+        break;
+    case PROP_USE_DYNAMIC_PALETTE:
+        quark_config_set_use_dynamic_palette(self, g_value_get_boolean(val));
+        break;
+    case PROP_SEED_COLOR:
+        quark_config_set_seed_color(self, g_value_get_string(val));
+        break;
+    case PROP_UI_DENSITY:
+        quark_config_set_ui_density(self, g_value_get_int(val));
+        break;
+    case PROP_EDITOR_FONT:
+        quark_config_set_editor_font(self, g_value_get_string(val));
+        break;
+    case PROP_TAB_WIDTH:
+        quark_config_set_tab_width(self, g_value_get_int(val));
+        break;
+    case PROP_INSERT_SPACES:
+        quark_config_set_insert_spaces(self, g_value_get_boolean(val));
+        break;
+    case PROP_SHOW_LINE_NUMBERS:
+        quark_config_set_show_line_numbers(self, g_value_get_boolean(val));
+        break;
+    case PROP_HIGHLIGHT_CURRENT_LINE:
+        quark_config_set_highlight_current_line(self, g_value_get_boolean(val));
+        break;
+    case PROP_WRAP_MODE:
+        quark_config_set_wrap_mode(self, g_value_get_int(val));
+        break;
+    case PROP_AUTO_CLOSE_PAIRS:
+        quark_config_set_auto_close_pairs(self, g_value_get_boolean(val));
+        break;
+    case PROP_AUTOCOMPLETE_ENABLED:
+        quark_config_set_autocomplete_enabled(self, g_value_get_boolean(val));
+        break;
+    case PROP_FORMAT_ENGINE:
+        quark_config_set_format_engine(self, g_value_get_string(val));
+        break;
+    case PROP_SYNC_SOURCE_SCHEME:
+        quark_config_set_sync_source_scheme(self, g_value_get_boolean(val));
+        break;
+    case PROP_SOURCE_SCHEME_ID:
+        quark_config_set_source_scheme_id(self, g_value_get_string(val));
+        break;
+    case PROP_TERMINAL_SHELL:
+        quark_config_set_terminal_shell(self, g_value_get_string(val));
+        break;
+    case PROP_TERMINAL_FONT:
+        quark_config_set_terminal_font(self, g_value_get_string(val));
+        break;
+    case PROP_TERMINAL_OPACITY:
+        quark_config_set_terminal_opacity(self, g_value_get_double(val));
+        break;
+    case PROP_TERMINAL_THEME:
+        quark_config_set_terminal_theme(self, g_value_get_string(val));
+        break;
+    case PROP_PLUGINS_PATH:
+        quark_config_set_plugins_path(self, g_value_get_string(val));
+        break;
+    case PROP_ENABLE_LOGS:
+        quark_config_set_enable_logs(self, g_value_get_boolean(val));
+        break;
+    case PROP_SIDEBAR_VISIBLE:
+        quark_config_set_sidebar_visible(self, g_value_get_boolean(val));
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, prop_id, pspec);
+        break;
     }
 }
 
@@ -535,29 +659,53 @@ static void quark_config_class_init(QuarkConfigClass* klass)
     oc->get_property = quark_config_get_property;
     oc->set_property = quark_config_set_property;
 
-    props[PROP_THEME_MODE] = g_param_spec_int("theme-mode", "Theme Mode", "Light/Dark/Auto", 0, 2, QUARK_THEME_MODE_DARK, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_THEME_ID] = g_param_spec_string("theme-id", "Theme ID", "Active theme id", "material-dark", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_USE_DYNAMIC_PALETTE] = g_param_spec_boolean("use-dynamic-palette", "Dynamic Palette", "Use seed palette", FALSE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_SEED_COLOR] = g_param_spec_string("seed-color", "Seed Color", "Hex seed color", "#6750A4", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_UI_DENSITY] = g_param_spec_int("ui-density", "UI Density", "Compact/Comfortable/Expressive", 0, 2, QUARK_DENSITY_COMFORTABLE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_EDITOR_FONT] = g_param_spec_string("editor-font", "Editor Font", "Pango font description", "JetBrains Mono 11", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_TAB_WIDTH] = g_param_spec_int("tab-width", "Tab Width", "Spaces per tab", 2, 16, 4, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_INSERT_SPACES] = g_param_spec_boolean("insert-spaces", "Insert Spaces", "Spaces instead of tabs", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_SHOW_LINE_NUMBERS] = g_param_spec_boolean("show-line-numbers", "Line Numbers", "Show line numbers", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_HIGHLIGHT_CURRENT_LINE] = g_param_spec_boolean("highlight-current-line", "Highlight Line", "Highlight current line", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_WRAP_MODE] = g_param_spec_int("wrap-mode", "Wrap Mode", "GtkWrapMode", 0, 3, GTK_WRAP_WORD_CHAR, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_AUTO_CLOSE_PAIRS] = g_param_spec_boolean("auto-close-pairs", "Auto Close Pairs", "Auto-close brackets", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_AUTOCOMPLETE_ENABLED] = g_param_spec_boolean("autocomplete-enabled", "Autocomplete", "Code completion", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_FORMAT_ENGINE] = g_param_spec_string("format-engine", "Format Engine", "auto/internal/clang-format", "auto", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_SYNC_SOURCE_SCHEME] = g_param_spec_boolean("sync-source-scheme", "Sync Source Scheme", "Sync scheme with theme", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_SOURCE_SCHEME_ID] = g_param_spec_string("source-scheme-id", "Source Scheme ID", "GtkSourceStyleScheme id", "quark-dark", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_TERMINAL_SHELL] = g_param_spec_string("terminal-shell", "Terminal Shell", "Default shell", "/bin/sh", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_TERMINAL_FONT] = g_param_spec_string("terminal-font", "Terminal Font", "Terminal Pango font", "JetBrains Mono 10", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_TERMINAL_OPACITY] = g_param_spec_double("terminal-opacity", "Terminal Opacity", "Terminal opacity", 0.5, 1.0, 1.0, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_TERMINAL_THEME] = g_param_spec_string("terminal-theme", "Terminal Theme", "Terminal theme", "sync", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_PLUGINS_PATH] = g_param_spec_string("plugins-path", "Plugins Path", "Plugins directory", "", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_ENABLE_LOGS] = g_param_spec_boolean("enable-logs", "Enable Logs", "Verbose logging", FALSE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
-    props[PROP_SIDEBAR_VISIBLE] = g_param_spec_boolean("sidebar-visible", "Sidebar Visible", "Show sidebar", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_THEME_MODE] = g_param_spec_int("theme-mode", "Theme Mode", "Light/Dark/Auto", 0, 2,
+        QUARK_THEME_MODE_DARK, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_THEME_ID] = g_param_spec_string("theme-id", "Theme ID", "Active theme id",
+        "material-dark", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_USE_DYNAMIC_PALETTE] = g_param_spec_boolean("use-dynamic-palette", "Dynamic Palette",
+        "Use seed palette", FALSE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_SEED_COLOR] = g_param_spec_string("seed-color", "Seed Color", "Hex seed color",
+        "#6750A4", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_UI_DENSITY] = g_param_spec_int("ui-density", "UI Density",
+        "Compact/Comfortable/Expressive", 0, 2, QUARK_DENSITY_COMFORTABLE,
+        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_EDITOR_FONT] = g_param_spec_string("editor-font", "Editor Font",
+        "Pango font description", "JetBrains Mono 11", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_TAB_WIDTH] = g_param_spec_int("tab-width", "Tab Width", "Spaces per tab", 2, 16, 4,
+        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_INSERT_SPACES] = g_param_spec_boolean("insert-spaces", "Insert Spaces",
+        "Spaces instead of tabs", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_SHOW_LINE_NUMBERS] = g_param_spec_boolean("show-line-numbers", "Line Numbers",
+        "Show line numbers", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_HIGHLIGHT_CURRENT_LINE] = g_param_spec_boolean("highlight-current-line",
+        "Highlight Line", "Highlight current line", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_WRAP_MODE] = g_param_spec_int("wrap-mode", "Wrap Mode", "GtkWrapMode", 0, 3,
+        GTK_WRAP_WORD_CHAR, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_AUTO_CLOSE_PAIRS] = g_param_spec_boolean("auto-close-pairs", "Auto Close Pairs",
+        "Auto-close brackets", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_AUTOCOMPLETE_ENABLED] = g_param_spec_boolean("autocomplete-enabled", "Autocomplete",
+        "Code completion", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_FORMAT_ENGINE] = g_param_spec_string("format-engine", "Format Engine",
+        "auto/internal/clang-format", "auto", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_SYNC_SOURCE_SCHEME] = g_param_spec_boolean("sync-source-scheme", "Sync Source Scheme",
+        "Sync scheme with theme", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_SOURCE_SCHEME_ID] = g_param_spec_string("source-scheme-id", "Source Scheme ID",
+        "GtkSourceStyleScheme id", "quark-dark", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_TERMINAL_SHELL] = g_param_spec_string("terminal-shell", "Terminal Shell",
+        "Default shell", "/bin/sh", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_TERMINAL_FONT] = g_param_spec_string("terminal-font", "Terminal Font",
+        "Terminal Pango font", "JetBrains Mono 10", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_TERMINAL_OPACITY] = g_param_spec_double("terminal-opacity", "Terminal Opacity",
+        "Terminal opacity", 0.5, 1.0, 1.0, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_TERMINAL_THEME] = g_param_spec_string("terminal-theme", "Terminal Theme",
+        "Terminal theme", "sync", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_PLUGINS_PATH] = g_param_spec_string("plugins-path", "Plugins Path", "Plugins directory",
+        "", G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_ENABLE_LOGS] = g_param_spec_boolean("enable-logs", "Enable Logs", "Verbose logging",
+        FALSE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
+    props[PROP_SIDEBAR_VISIBLE] = g_param_spec_boolean("sidebar-visible", "Sidebar Visible",
+        "Show sidebar", TRUE, G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY);
 
     g_object_class_install_properties(oc, N_PROPS, props);
 
@@ -594,6 +742,7 @@ QuarkConfig* quark_config_get_default(void)
     {
         instance = g_object_new(QUARK_TYPE_CONFIG, NULL);
     }
+
     return instance;
 }
 
@@ -622,7 +771,7 @@ void quark_config_reset_defaults(QuarkConfig* self)
 
     if (self->settings != NULL)
     {
-        const char* keys[] = {
+        const char * keys[] = {
             "theme-mode", "theme-id", "use-dynamic-palette", "seed-color",
             "ui-density", "editor-font", "tab-width", "insert-spaces",
             "show-line-numbers", "highlight-current-line", "wrap-mode",
@@ -649,6 +798,7 @@ void quark_config_reset_defaults(QuarkConfig* self)
     {
         g_object_notify_by_pspec(G_OBJECT(self), props[p]);
     }
+
     g_signal_emit(self, signals[SIG_KEYBINDINGS_CHANGED], 0);
     g_signal_emit(self, signals[SIG_FORMATTERS_CHANGED], 0);
 }
@@ -664,6 +814,7 @@ static void save_str(QuarkConfig* self, const char* key, const char* val)
     {
         g_key_file_set_string(self->fallback_ini, QUARK_INI_GROUP, key, val);
     }
+
     quark_config_save(self);
 }
 
@@ -677,6 +828,7 @@ static void save_bool(QuarkConfig* self, const char* key, gboolean val)
     {
         g_key_file_set_boolean(self->fallback_ini, QUARK_INI_GROUP, key, val);
     }
+
     quark_config_save(self);
 }
 
@@ -690,6 +842,7 @@ static void save_int(QuarkConfig* self, const char* key, int val)
     {
         g_key_file_set_integer(self->fallback_ini, QUARK_INI_GROUP, key, val);
     }
+
     quark_config_save(self);
 }
 
@@ -703,278 +856,440 @@ static void save_double(QuarkConfig* self, const char* key, double val)
     {
         g_key_file_set_double(self->fallback_ini, QUARK_INI_GROUP, key, val);
     }
+
     quark_config_save(self);
 }
 
 /* --- Accesores --- */
-QuarkThemeMode quark_config_get_theme_mode(QuarkConfig* self) { return self->theme_mode; }
+QuarkThemeMode quark_config_get_theme_mode(QuarkConfig* self)
+{
+    return self->theme_mode;
+}
 
 void quark_config_set_theme_mode(QuarkConfig* self, QuarkThemeMode mode)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
-    if (self->theme_mode == mode) return;
+    if (self->theme_mode == mode)
+    {
+        return;
+    }
+
     self->theme_mode = mode;
     save_str(self, "theme-mode", theme_mode_to_nick(mode));
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_THEME_MODE]);
 }
 
-const char* quark_config_get_theme_id(QuarkConfig* self) { return self->theme_id; }
+const char* quark_config_get_theme_id(QuarkConfig* self)
+{
+    return self->theme_id;
+}
 
 void quark_config_set_theme_id(QuarkConfig* self, const char* theme_id)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && theme_id != NULL);
-    if (g_strcmp0(self->theme_id, theme_id) == 0) return;
+    if (g_strcmp0(self->theme_id, theme_id) == 0)
+    {
+        return;
+    }
+
     g_free(self->theme_id);
     self->theme_id = g_strdup(theme_id);
     save_str(self, "theme-id", self->theme_id);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_THEME_ID]);
 }
 
-gboolean quark_config_get_use_dynamic_palette(QuarkConfig* self) { return self->use_dynamic_palette; }
+gboolean quark_config_get_use_dynamic_palette(QuarkConfig* self)
+{
+    return self->use_dynamic_palette;
+}
 
 void quark_config_set_use_dynamic_palette(QuarkConfig* self, gboolean enabled)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     enabled = !!enabled;
-    if (self->use_dynamic_palette == enabled) return;
+    if (self->use_dynamic_palette == enabled)
+    {
+        return;
+    }
+
     self->use_dynamic_palette = enabled;
     save_bool(self, "use-dynamic-palette", enabled);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_USE_DYNAMIC_PALETTE]);
 }
 
-const char* quark_config_get_seed_color(QuarkConfig* self) { return self->seed_color; }
+const char* quark_config_get_seed_color(QuarkConfig* self)
+{
+    return self->seed_color;
+}
 
 void quark_config_set_seed_color(QuarkConfig* self, const char* hex_color)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && hex_color != NULL);
-    if (g_strcmp0(self->seed_color, hex_color) == 0) return;
+    if (g_strcmp0(self->seed_color, hex_color) == 0)
+    {
+        return;
+    }
+
     g_free(self->seed_color);
     self->seed_color = g_strdup(hex_color);
     save_str(self, "seed-color", self->seed_color);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_SEED_COLOR]);
 }
 
-QuarkUiDensity quark_config_get_ui_density(QuarkConfig* self) { return self->ui_density; }
+QuarkUiDensity quark_config_get_ui_density(QuarkConfig* self)
+{
+    return self->ui_density;
+}
 
 void quark_config_set_ui_density(QuarkConfig* self, QuarkUiDensity density)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
-    if (self->ui_density == density) return;
+    if (self->ui_density == density)
+    {
+        return;
+    }
+
     self->ui_density = density;
     save_str(self, "ui-density", density_to_nick(density));
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_UI_DENSITY]);
 }
 
-const char* quark_config_get_editor_font(QuarkConfig* self) { return self->editor_font; }
+const char* quark_config_get_editor_font(QuarkConfig* self)
+{
+    return self->editor_font;
+}
 
 void quark_config_set_editor_font(QuarkConfig* self, const char* font_desc)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && font_desc != NULL);
-    if (g_strcmp0(self->editor_font, font_desc) == 0) return;
+    if (g_strcmp0(self->editor_font, font_desc) == 0)
+    {
+        return;
+    }
+
     g_free(self->editor_font);
     self->editor_font = g_strdup(font_desc);
     save_str(self, "editor-font", self->editor_font);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_EDITOR_FONT]);
 }
 
-int quark_config_get_tab_width(QuarkConfig* self) { return self->tab_width; }
+int quark_config_get_tab_width(QuarkConfig* self)
+{
+    return self->tab_width;
+}
 
 void quark_config_set_tab_width(QuarkConfig* self, int width)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     width = CLAMP(width, 2, 16);
-    if (self->tab_width == width) return;
+    if (self->tab_width == width)
+    {
+        return;
+    }
+
     self->tab_width = width;
     save_int(self, "tab-width", width);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_TAB_WIDTH]);
 }
 
-gboolean quark_config_get_insert_spaces(QuarkConfig* self) { return self->insert_spaces; }
+gboolean quark_config_get_insert_spaces(QuarkConfig* self)
+{
+    return self->insert_spaces;
+}
 
 void quark_config_set_insert_spaces(QuarkConfig* self, gboolean spaces)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     spaces = !!spaces;
-    if (self->insert_spaces == spaces) return;
+    if (self->insert_spaces == spaces)
+    {
+        return;
+    }
+
     self->insert_spaces = spaces;
     save_bool(self, "insert-spaces", spaces);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_INSERT_SPACES]);
 }
 
-gboolean quark_config_get_show_line_numbers(QuarkConfig* self) { return self->show_line_numbers; }
+gboolean quark_config_get_show_line_numbers(QuarkConfig* self)
+{
+    return self->show_line_numbers;
+}
 
 void quark_config_set_show_line_numbers(QuarkConfig* self, gboolean show)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     show = !!show;
-    if (self->show_line_numbers == show) return;
+    if (self->show_line_numbers == show)
+    {
+        return;
+    }
+
     self->show_line_numbers = show;
     save_bool(self, "show-line-numbers", show);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_SHOW_LINE_NUMBERS]);
 }
 
-gboolean quark_config_get_highlight_current_line(QuarkConfig* self) { return self->highlight_current_line; }
+gboolean quark_config_get_highlight_current_line(QuarkConfig* self)
+{
+    return self->highlight_current_line;
+}
 
 void quark_config_set_highlight_current_line(QuarkConfig* self, gboolean highlight)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     highlight = !!highlight;
-    if (self->highlight_current_line == highlight) return;
+    if (self->highlight_current_line == highlight)
+    {
+        return;
+    }
+
     self->highlight_current_line = highlight;
     save_bool(self, "highlight-current-line", highlight);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_HIGHLIGHT_CURRENT_LINE]);
 }
 
-GtkWrapMode quark_config_get_wrap_mode(QuarkConfig* self) { return self->wrap_mode; }
+GtkWrapMode quark_config_get_wrap_mode(QuarkConfig* self)
+{
+    return self->wrap_mode;
+}
 
 void quark_config_set_wrap_mode(QuarkConfig* self, GtkWrapMode mode)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
-    if (self->wrap_mode == mode) return;
+    if (self->wrap_mode == mode)
+    {
+        return;
+    }
+
     self->wrap_mode = mode;
     save_str(self, "wrap-mode", wrap_to_nick(mode));
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_WRAP_MODE]);
 }
 
-gboolean quark_config_get_auto_close_pairs(QuarkConfig* self) { return self->auto_close_pairs; }
+gboolean quark_config_get_auto_close_pairs(QuarkConfig* self)
+{
+    return self->auto_close_pairs;
+}
 
 void quark_config_set_auto_close_pairs(QuarkConfig* self, gboolean enabled)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     enabled = !!enabled;
-    if (self->auto_close_pairs == enabled) return;
+    if (self->auto_close_pairs == enabled)
+    {
+        return;
+    }
+
     self->auto_close_pairs = enabled;
     save_bool(self, "auto-close-pairs", enabled);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_AUTO_CLOSE_PAIRS]);
 }
 
-gboolean quark_config_get_autocomplete_enabled(QuarkConfig* self) { return self->autocomplete_enabled; }
+gboolean quark_config_get_autocomplete_enabled(QuarkConfig* self)
+{
+    return self->autocomplete_enabled;
+}
 
 void quark_config_set_autocomplete_enabled(QuarkConfig* self, gboolean enabled)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     enabled = !!enabled;
-    if (self->autocomplete_enabled == enabled) return;
+    if (self->autocomplete_enabled == enabled)
+    {
+        return;
+    }
+
     self->autocomplete_enabled = enabled;
     save_bool(self, "autocomplete-enabled", enabled);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_AUTOCOMPLETE_ENABLED]);
 }
 
-const char* quark_config_get_format_engine(QuarkConfig* self) { return self->format_engine; }
+const char* quark_config_get_format_engine(QuarkConfig* self)
+{
+    return self->format_engine;
+}
 
 void quark_config_set_format_engine(QuarkConfig* self, const char* engine)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && engine != NULL);
-    if (g_strcmp0(self->format_engine, engine) == 0) return;
+    if (g_strcmp0(self->format_engine, engine) == 0)
+    {
+        return;
+    }
+
     g_free(self->format_engine);
     self->format_engine = g_strdup(engine);
     save_str(self, "format-engine", self->format_engine);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_FORMAT_ENGINE]);
 }
 
-gboolean quark_config_get_sync_source_scheme(QuarkConfig* self) { return self->sync_source_scheme; }
+gboolean quark_config_get_sync_source_scheme(QuarkConfig* self)
+{
+    return self->sync_source_scheme;
+}
 
 void quark_config_set_sync_source_scheme(QuarkConfig* self, gboolean sync)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     sync = !!sync;
-    if (self->sync_source_scheme == sync) return;
+    if (self->sync_source_scheme == sync)
+    {
+        return;
+    }
+
     self->sync_source_scheme = sync;
     save_bool(self, "sync-source-scheme", sync);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_SYNC_SOURCE_SCHEME]);
 }
 
-const char* quark_config_get_source_scheme_id(QuarkConfig* self) { return self->source_scheme_id; }
+const char* quark_config_get_source_scheme_id(QuarkConfig* self)
+{
+    return self->source_scheme_id;
+}
 
 void quark_config_set_source_scheme_id(QuarkConfig* self, const char* scheme_id)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && scheme_id != NULL);
-    if (g_strcmp0(self->source_scheme_id, scheme_id) == 0) return;
+    if (g_strcmp0(self->source_scheme_id, scheme_id) == 0)
+    {
+        return;
+    }
+
     g_free(self->source_scheme_id);
     self->source_scheme_id = g_strdup(scheme_id);
     save_str(self, "source-scheme-id", self->source_scheme_id);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_SOURCE_SCHEME_ID]);
 }
 
-const char* quark_config_get_terminal_shell(QuarkConfig* self) { return self->terminal_shell; }
+const char* quark_config_get_terminal_shell(QuarkConfig* self)
+{
+    return self->terminal_shell;
+}
 
 void quark_config_set_terminal_shell(QuarkConfig* self, const char* shell)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && shell != NULL);
-    if (g_strcmp0(self->terminal_shell, shell) == 0) return;
+    if (g_strcmp0(self->terminal_shell, shell) == 0)
+    {
+        return;
+    }
+
     g_free(self->terminal_shell);
     self->terminal_shell = g_strdup(shell);
     save_str(self, "terminal-shell", self->terminal_shell);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_TERMINAL_SHELL]);
 }
 
-const char* quark_config_get_terminal_font(QuarkConfig* self) { return self->terminal_font; }
+const char* quark_config_get_terminal_font(QuarkConfig* self)
+{
+    return self->terminal_font;
+}
 
 void quark_config_set_terminal_font(QuarkConfig* self, const char* font_desc)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && font_desc != NULL);
-    if (g_strcmp0(self->terminal_font, font_desc) == 0) return;
+    if (g_strcmp0(self->terminal_font, font_desc) == 0)
+    {
+        return;
+    }
+
     g_free(self->terminal_font);
     self->terminal_font = g_strdup(font_desc);
     save_str(self, "terminal-font", self->terminal_font);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_TERMINAL_FONT]);
 }
 
-double quark_config_get_terminal_opacity(QuarkConfig* self) { return self->terminal_opacity; }
+double quark_config_get_terminal_opacity(QuarkConfig* self)
+{
+    return self->terminal_opacity;
+}
 
 void quark_config_set_terminal_opacity(QuarkConfig* self, double opacity)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     opacity = CLAMP(opacity, 0.5, 1.0);
-    if (ABS(self->terminal_opacity - opacity) < 0.001) return;
+    if (ABS(self->terminal_opacity - opacity) < 0.001)
+    {
+        return;
+    }
+
     self->terminal_opacity = opacity;
     save_double(self, "terminal-opacity", opacity);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_TERMINAL_OPACITY]);
 }
 
-const char* quark_config_get_terminal_theme(QuarkConfig* self) { return self->terminal_theme; }
+const char* quark_config_get_terminal_theme(QuarkConfig* self)
+{
+    return self->terminal_theme;
+}
 
 void quark_config_set_terminal_theme(QuarkConfig* self, const char* theme)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && theme != NULL);
-    if (g_strcmp0(self->terminal_theme, theme) == 0) return;
+    if (g_strcmp0(self->terminal_theme, theme) == 0)
+    {
+        return;
+    }
+
     g_free(self->terminal_theme);
     self->terminal_theme = g_strdup(theme);
     save_str(self, "terminal-theme", self->terminal_theme);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_TERMINAL_THEME]);
 }
 
-const char* quark_config_get_plugins_path(QuarkConfig* self) { return self->plugins_path; }
+const char* quark_config_get_plugins_path(QuarkConfig* self)
+{
+    return self->plugins_path;
+}
 
 void quark_config_set_plugins_path(QuarkConfig* self, const char* path)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && path != NULL);
-    if (g_strcmp0(self->plugins_path, path) == 0) return;
+    if (g_strcmp0(self->plugins_path, path) == 0)
+    {
+        return;
+    }
+
     g_free(self->plugins_path);
     self->plugins_path = g_strdup(path);
     save_str(self, "plugins-path", self->plugins_path);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_PLUGINS_PATH]);
 }
 
-gboolean quark_config_get_enable_logs(QuarkConfig* self) { return self->enable_logs; }
+gboolean quark_config_get_enable_logs(QuarkConfig* self)
+{
+    return self->enable_logs;
+}
 
 void quark_config_set_enable_logs(QuarkConfig* self, gboolean enabled)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     enabled = !!enabled;
-    if (self->enable_logs == enabled) return;
+    if (self->enable_logs == enabled)
+    {
+        return;
+    }
+
     self->enable_logs = enabled;
     save_bool(self, "enable-logs", enabled);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_ENABLE_LOGS]);
 }
 
-gboolean quark_config_get_sidebar_visible(QuarkConfig* self) { return self->sidebar_visible; }
+gboolean quark_config_get_sidebar_visible(QuarkConfig* self)
+{
+    return self->sidebar_visible;
+}
 
 void quark_config_set_sidebar_visible(QuarkConfig* self, gboolean visible)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self));
     visible = !!visible;
-    if (self->sidebar_visible == visible) return;
+    if (self->sidebar_visible == visible)
+    {
+        return;
+    }
+
     self->sidebar_visible = visible;
     save_bool(self, "sidebar-visible", visible);
     g_object_notify_by_pspec(G_OBJECT(self), props[PROP_SIDEBAR_VISIBLE]);
@@ -1002,12 +1317,13 @@ static GHashTable* read_dict(QuarkConfig* self, const char* key, const char* fal
         {
             g_hash_table_insert(map, g_strdup(k), g_strdup(val));
         }
+
         g_variant_unref(v);
     }
     else if (self->fallback_ini != NULL && g_key_file_has_group(self->fallback_ini, fallback_group))
     {
         gsize len = 0;
-        char** keys = g_key_file_get_keys(self->fallback_ini, fallback_group, &len, NULL);
+        char**keys = g_key_file_get_keys(self->fallback_ini, fallback_group, &len, NULL);
         for (gsize i = 0; i < len; i++)
         {
             char* val = g_key_file_get_string(self->fallback_ini, fallback_group, keys[i], NULL);
@@ -1016,13 +1332,18 @@ static GHashTable* read_dict(QuarkConfig* self, const char* key, const char* fal
                 g_hash_table_insert(map, g_strdup(keys[i]), val);
             }
         }
+
         g_strfreev(keys);
     }
 
     return map;
 }
 
-static void write_dict(QuarkConfig* self, const char* key, const char* fallback_group, GHashTable* map)
+static void write_dict(
+    QuarkConfig* self,
+    const char* key,
+    const char* fallback_group,
+    GHashTable* map)
 {
     if (self->settings != NULL)
     {
@@ -1033,8 +1354,9 @@ static void write_dict(QuarkConfig* self, const char* key, const char* fallback_
         g_hash_table_iter_init(&it, map);
         while (g_hash_table_iter_next(&it, &k, &v))
         {
-            g_variant_builder_add(&b, "{ss}", (const char*)k, (const char*)v);
+            g_variant_builder_add(&b, "{ss}", (const char*) k, (const char*) v);
         }
+
         g_settings_set_value(self->settings, key, g_variant_builder_end(&b));
     }
     else if (self->fallback_ini != NULL)
@@ -1045,9 +1367,10 @@ static void write_dict(QuarkConfig* self, const char* key, const char* fallback_
         g_hash_table_iter_init(&it, map);
         while (g_hash_table_iter_next(&it, &k, &v))
         {
-            g_key_file_set_string(self->fallback_ini, fallback_group, (const char*)k, (const char*)v);
+            g_key_file_set_string(self->fallback_ini, fallback_group, (const char*) k, (const char*) v);
         }
     }
+
     quark_config_save(self);
 }
 
@@ -1062,13 +1385,18 @@ GHashTable* quark_config_get_keybindings_map(QuarkConfig* self)
             g_hash_table_insert(map, g_strdup(DEFAULT_ACCELS[i].action), g_strdup(DEFAULT_ACCELS[i].accel));
         }
     }
+
     return map;
 }
 
 char* quark_config_get_keybinding(QuarkConfig* self, const char* action_name)
 {
     g_return_val_if_fail(QUARK_IS_CONFIG(self), NULL);
-    if (action_name == NULL) return NULL;
+    if (action_name == NULL)
+    {
+        return NULL;
+    }
+
     GHashTable* map = quark_config_get_keybindings_map(self);
     char* res = g_strdup(g_hash_table_lookup(map, action_name));
     g_hash_table_unref(map);
@@ -1093,22 +1421,31 @@ GHashTable* quark_config_get_formatters_map(QuarkConfig* self)
     {
         if (!g_hash_table_contains(map, DEFAULT_FORMATTERS[i].lang))
         {
-            g_hash_table_insert(map, g_strdup(DEFAULT_FORMATTERS[i].lang), g_strdup(DEFAULT_FORMATTERS[i].formatter));
+            g_hash_table_insert(map, g_strdup(DEFAULT_FORMATTERS[i].lang),
+                g_strdup(DEFAULT_FORMATTERS[i].formatter));
         }
     }
+
     return map;
 }
 
 char* quark_config_get_formatter_for_lang(QuarkConfig* self, const char* lang_id)
 {
-    if (lang_id == NULL) return NULL;
+    if (lang_id == NULL)
+    {
+        return NULL;
+    }
+
     GHashTable* map = quark_config_get_formatters_map(self);
     char* res = g_strdup(g_hash_table_lookup(map, lang_id));
     g_hash_table_unref(map);
     return res;
 }
 
-void quark_config_set_formatter_for_lang(QuarkConfig* self, const char* lang_id, const char* formatter)
+void quark_config_set_formatter_for_lang(
+    QuarkConfig* self,
+    const char* lang_id,
+    const char* formatter)
 {
     g_return_if_fail(QUARK_IS_CONFIG(self) && lang_id != NULL && formatter != NULL);
     GHashTable* map = quark_config_get_formatters_map(self);

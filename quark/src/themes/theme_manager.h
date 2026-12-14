@@ -92,11 +92,12 @@ void quark_theme_manager_apply(QuarkThemeManager* self);
  *
  * Aplica una vista previa inmediata en vivo (sin sobrescribir config).
  */
-void quark_theme_manager_apply_preview(QuarkThemeManager* self,
-                                       const char* theme_id,
-                                       gboolean use_dynamic,
-                                       const char* seed_hex,
-                                       gboolean dark);
+void quark_theme_manager_apply_preview(
+    QuarkThemeManager* self,
+    const char* theme_id,
+    gboolean use_dynamic,
+    const char* seed_hex,
+    gboolean dark);
 
 /**
  * quark_theme_manager_is_effective_dark:

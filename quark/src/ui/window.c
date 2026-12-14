@@ -13,7 +13,7 @@
 
 #include <string.h>
 
-typedef void (*ContinuarCb)(gboolean ok, gpointer data);
+typedef void(*ContinuarCb)(gboolean ok, gpointer data);
 
 typedef struct
 {
@@ -49,8 +49,16 @@ struct _QuarkWindowCtx
 };
 
 static QuarkDoc* doc_actual(QuarkWindowCtx* w);
+
 static void crear_documento(QuarkWindowCtx* w);
-static void guardar_doc(QuarkWindowCtx* w, QuarkDoc* doc, gboolean como, ContinuarCb cb, gpointer data);
+
+static void guardar_doc(
+    QuarkWindowCtx* w,
+    QuarkDoc* doc,
+    gboolean como,
+    ContinuarCb cb,
+    gpointer data);
+
 static void actualizar_estado(QuarkWindowCtx* w);
 
 static void mostrar_error(QuarkWindowCtx* w, const char* titulo, const char* detalle)
@@ -71,25 +79,38 @@ static gboolean aviso_estado_expira(gpointer data)
 
 static void aviso_estado(QuarkWindowCtx* w, const char* texto)
 {
-    if (w->lbl_pos == NULL) return;
+    if (w->lbl_pos == NULL)
+    {
+        return;
+    }
+
     gtk_label_set_text(w->lbl_pos, texto);
     if (w->aviso_estado_id != 0)
     {
         g_source_remove(w->aviso_estado_id);
     }
+
     w->aviso_estado_id = g_timeout_add_seconds(6, aviso_estado_expira, w);
 }
 
 static QuarkDoc* doc_actual(QuarkWindowCtx* w)
 {
     int i = gtk_notebook_get_current_page(w->nb);
-    if (i < 0) return NULL;
+    if (i < 0)
+    {
+        return NULL;
+    }
+
     return quark_doc_from_page(gtk_notebook_get_nth_page(w->nb, i));
 }
 
 static void refrescar_ventana(QuarkWindowCtx* w)
 {
-    if (w->ventana == NULL || w->nb == NULL) return;
+    if (w->ventana == NULL || w->nb == NULL)
+    {
+        return;
+    }
+
     QuarkDoc* d = doc_actual(w);
     if (d == NULL)
     {
@@ -106,7 +127,11 @@ static void refrescar_ventana(QuarkWindowCtx* w)
 
 static void actualizar_estado(QuarkWindowCtx* w)
 {
-    if (w->lbl_pos == NULL || w->lbl_lang == NULL || w->nb == NULL) return;
+    if (w->lbl_pos == NULL || w->lbl_lang == NULL || w->nb == NULL)
+    {
+        return;
+    }
+
     QuarkDoc* d = doc_actual(w);
     if (d == NULL)
     {
@@ -122,10 +147,10 @@ static void actualizar_estado(QuarkWindowCtx* w)
     int tab_w = quark_config_get_tab_width(w->cfg);
     gboolean spaces = quark_config_get_insert_spaces(w->cfg);
     char* pos = g_strdup_printf("Ln %d, Col %d · %s %d",
-                                gtk_text_iter_get_line(&it) + 1,
-                                gtk_source_view_get_visual_column(d->view, &it) + 1,
-                                spaces ? "Esp" : "Tab",
-                                tab_w);
+        gtk_text_iter_get_line(&it) + 1,
+        gtk_source_view_get_visual_column(d->view, &it) + 1,
+        spaces ? "Esp" : "Tab",
+        tab_w);
     gtk_label_set_text(w->lbl_pos, pos);
     g_free(pos);
 
@@ -153,8 +178,15 @@ static void save_ctx_free(SaveCtx* c)
 static void quitar_pagina(QuarkWindowCtx* w, GtkWidget* scr)
 {
     int idx = gtk_notebook_page_num(w->nb, scr);
-    if (idx >= 0) gtk_notebook_remove_page(w->nb, idx);
-    if (gtk_notebook_get_n_pages(w->nb) == 0) crear_documento(w);
+    if (idx >= 0)
+    {
+        gtk_notebook_remove_page(w->nb, idx);
+    }
+
+    if (gtk_notebook_get_n_pages(w->nb) == 0)
+    {
+        crear_documento(w);
+    }
 }
 
 static void confirmacion_lista(GObject* src, GAsyncResult* res, gpointer user_data)
@@ -176,6 +208,7 @@ static void confirmacion_lista(GObject* src, GAsyncResult* res, gpointer user_da
     {
         c->cb(FALSE, c->data);
     }
+
     save_ctx_free(c);
 }
 
@@ -184,7 +217,7 @@ static void pedir_confirmacion(QuarkWindowCtx* w, QuarkDoc* doc, ContinuarCb cb,
     char* nombre = quark_doc_get_display_name(doc);
     GtkAlertDialog* d = gtk_alert_dialog_new("¿Guardar los cambios en «%s»?", nombre);
     gtk_alert_dialog_set_detail(d, "Si no los guardas, se perderán.");
-    const char* botones[] = { "Cancelar", "Descartar", "Guardar", NULL };
+    const char * botones[] = {"Cancelar", "Descartar", "Guardar", NULL};
     gtk_alert_dialog_set_buttons(d, botones);
     gtk_alert_dialog_set_cancel_button(d, 0);
     gtk_alert_dialog_set_default_button(d, 2);
@@ -196,12 +229,20 @@ static void pedir_confirmacion(QuarkWindowCtx* w, QuarkDoc* doc, ContinuarCb cb,
     g_free(nombre);
 }
 
-typedef struct { QuarkWindowCtx* w; GtkWidget* scr; } CloseTabCtx;
+typedef struct
+{
+    QuarkWindowCtx* w;
+    GtkWidget* scr;
+} CloseTabCtx;
 
 static void tras_confirmar_pestana(gboolean ok, gpointer data)
 {
     CloseTabCtx* ct = data;
-    if (ok) quitar_pagina(ct->w, ct->scr);
+    if (ok)
+    {
+        quitar_pagina(ct->w, ct->scr);
+    }
+
     g_free(ct);
 }
 
@@ -214,7 +255,10 @@ static void cerrar_doc(QuarkWindowCtx* w, QuarkDoc* doc)
     }
 
     int idx = gtk_notebook_page_num(w->nb, doc->scr);
-    if (idx >= 0) gtk_notebook_set_current_page(w->nb, idx);
+    if (idx >= 0)
+    {
+        gtk_notebook_set_current_page(w->nb, idx);
+    }
 
     CloseTabCtx* ct = g_new0(CloseTabCtx, 1);
     ct->w = w;
@@ -227,7 +271,10 @@ static void on_doc_cerrar_clicked(GtkButton* btn, gpointer user_data)
     QuarkWindowCtx* w = user_data;
     GtkWidget* scr = g_object_get_data(G_OBJECT(btn), "doc-scr");
     QuarkDoc* d = quark_doc_from_page(scr);
-    if (d != NULL) cerrar_doc(w, d);
+    if (d != NULL)
+    {
+        cerrar_doc(w, d);
+    }
 }
 
 static void on_doc_modificado(GtkTextBuffer* tb, gpointer user_data)
@@ -237,7 +284,10 @@ static void on_doc_modificado(GtkTextBuffer* tb, gpointer user_data)
     quark_doc_update_tab_label(d);
     GtkWidget* toplevel = GTK_WIDGET(gtk_widget_get_root(d->scr));
     QuarkWindowCtx* w = toplevel != NULL ? g_object_get_data(G_OBJECT(toplevel), "quark-wctx") : NULL;
-    if (w != NULL) refrescar_ventana(w);
+    if (w != NULL)
+    {
+        refrescar_ventana(w);
+    }
 }
 
 static void on_doc_cursor(GObject* obj, GParamSpec* pspec, gpointer user_data)
@@ -251,9 +301,9 @@ static void crear_documento(QuarkWindowCtx* w)
 {
     QuarkDoc* doc = quark_doc_new(w->nb,
                                   G_CALLBACK(on_doc_cerrar_clicked),
-                                  G_CALLBACK(on_doc_modificado),
-                                  G_CALLBACK(on_doc_cursor),
-                                  w);
+        G_CALLBACK(on_doc_modificado),
+        G_CALLBACK(on_doc_cursor),
+        w);
     (void) doc;
     refrescar_ventana(w);
     actualizar_estado(w);
@@ -279,16 +329,22 @@ static void escritura_lista(GObject* src, GAsyncResult* res, gpointer user_data)
         actualizar_estado(c->w);
     }
 
-    if (c->cb != NULL) c->cb(ok, c->data);
+    if (c->cb != NULL)
+    {
+        c->cb(ok, c->data);
+    }
+
     save_ctx_free(c);
 }
 
 static void escribir_doc(SaveCtx* c)
 {
     QuarkDoc* doc = quark_doc_from_page(c->scr);
-    GtkSourceFileSaver* saver = gtk_source_file_saver_new_with_target(doc->buffer, doc->sfile, c->target);
+    GtkSourceFileSaver* saver = gtk_source_file_saver_new_with_target(doc->buffer, doc->sfile,
+        c->target);
     gtk_source_file_saver_set_flags(saver, GTK_SOURCE_FILE_SAVER_FLAGS_IGNORE_MODIFICATION_TIME);
-    gtk_source_file_saver_save_async(saver, G_PRIORITY_DEFAULT, NULL, NULL, NULL, NULL, escritura_lista, c);
+    gtk_source_file_saver_save_async(saver, G_PRIORITY_DEFAULT, NULL, NULL, NULL, NULL, escritura_lista,
+        c);
     g_object_unref(saver);
 }
 
@@ -301,7 +357,11 @@ static void dialogo_guardar_listo(GObject* src, GAsyncResult* res, gpointer user
 
     if (file == NULL)
     {
-        if (c->cb != NULL) c->cb(FALSE, c->data);
+        if (c->cb != NULL)
+        {
+            c->cb(FALSE, c->data);
+        }
+
         save_ctx_free(c);
         return;
     }
@@ -310,7 +370,12 @@ static void dialogo_guardar_listo(GObject* src, GAsyncResult* res, gpointer user
     escribir_doc(c);
 }
 
-static void guardar_doc(QuarkWindowCtx* w, QuarkDoc* doc, gboolean como, ContinuarCb cb, gpointer data)
+static void guardar_doc(
+    QuarkWindowCtx* w,
+    QuarkDoc* doc,
+    gboolean como,
+    ContinuarCb cb,
+    gpointer data)
 {
     SaveCtx* c = save_ctx_new(w, doc, cb, data);
     GFile* loc = gtk_source_file_get_location(doc->sfile);
@@ -332,14 +397,21 @@ static void guardar_doc(QuarkWindowCtx* w, QuarkDoc* doc, gboolean como, Continu
     {
         gtk_file_dialog_set_initial_name(dlg, "sin_titulo.txt");
         GFile* folder = quark_explorer_get_folder(w->explorer);
-        if (folder != NULL) gtk_file_dialog_set_initial_folder(dlg, folder);
+        if (folder != NULL)
+        {
+            gtk_file_dialog_set_initial_folder(dlg, folder);
+        }
     }
 
     gtk_file_dialog_save(dlg, w->ventana, NULL, dialogo_guardar_listo, c);
     g_object_unref(dlg);
 }
 
-typedef struct { QuarkWindowCtx* w; GtkWidget* scr; } LoadCtx;
+typedef struct
+{
+    QuarkWindowCtx* w;
+    GtkWidget* scr;
+} LoadCtx;
 
 static void carga_lista(GObject* src, GAsyncResult* res, gpointer user_data)
 {
@@ -411,7 +483,8 @@ static void abrir_archivo(QuarkWindowCtx* w, GFile* file)
     LoadCtx* lc = g_new0(LoadCtx, 1);
     lc->w = w;
     lc->scr = g_object_ref(doc->scr);
-    gtk_source_file_loader_load_async(loader, G_PRIORITY_DEFAULT, NULL, NULL, NULL, NULL, carga_lista, lc);
+    gtk_source_file_loader_load_async(loader, G_PRIORITY_DEFAULT, NULL, NULL, NULL, NULL, carga_lista,
+        lc);
     g_object_unref(loader);
 
     if (quark_explorer_get_folder(w->explorer) == NULL)
@@ -459,7 +532,8 @@ static gboolean formatear_doc(QuarkWindowCtx* w, QuarkDoc* d)
     {
         GtkSourceLanguage* lang = gtk_source_buffer_get_language(d->buffer);
         const char* lang_id = lang != NULL ? gtk_source_language_get_id(lang) : NULL;
-        const char* key_lang = (g_strcmp0(lang_id, "cpp") == 0 || g_strcmp0(lang_id, "cpphdr") == 0) ? "cpp" : "c";
+        const char* key_lang = (g_strcmp0(lang_id, "cpp") == 0 || g_strcmp0(lang_id,
+            "cpphdr") == 0) ? "cpp" : "c";
         lang_fmt = quark_config_get_formatter_for_lang(w->cfg, key_lang);
         if (lang_fmt != NULL && lang_fmt[0] != '\0')
         {
@@ -468,8 +542,14 @@ static gboolean formatear_doc(QuarkWindowCtx* w, QuarkDoc* d)
     }
 
     QuarkFormatoMotor motor = QUARK_FORMATO_AUTO;
-    if (g_strcmp0(eng_str, "internal") == 0) motor = QUARK_FORMATO_INTERNO;
-    else if (g_strcmp0(eng_str, "clang-format") == 0) motor = QUARK_FORMATO_CLANG;
+    if (g_strcmp0(eng_str, "internal") == 0)
+    {
+        motor = QUARK_FORMATO_INTERNO;
+    }
+    else if (g_strcmp0(eng_str, "clang-format") == 0)
+    {
+        motor = QUARK_FORMATO_CLANG;
+    }
 
     QuarkFormatoOpciones opts = quark_formato_opciones_default();
     opts.ancho_sangria = quark_config_get_tab_width(w->cfg);
@@ -524,7 +604,11 @@ static gboolean formatear_doc(QuarkWindowCtx* w, QuarkDoc* d)
     gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(d->view), gtk_text_buffer_get_insert(tb));
     gtk_widget_grab_focus(GTK_WIDGET(d->view));
 
-    if (aviso != NULL) aviso_estado(w, aviso);
+    if (aviso != NULL)
+    {
+        aviso_estado(w, aviso);
+    }
+
     g_free(original);
     g_free(nuevo);
     return TRUE;
@@ -534,20 +618,34 @@ static gboolean formatear_doc(QuarkWindowCtx* w, QuarkDoc* d)
 
 static GFile* ruta_reubicada(GFile* loc, GFile* viejo, GFile* nuevo)
 {
-    if (g_file_equal(loc, viejo)) return g_object_ref(nuevo);
+    if (g_file_equal(loc, viejo))
+    {
+        return g_object_ref(nuevo);
+    }
+
     char* rel = g_file_get_relative_path(viejo, loc);
-    if (rel == NULL) return NULL;
+    if (rel == NULL)
+    {
+        return NULL;
+    }
+
     GFile* res = g_file_resolve_relative_path(nuevo, rel);
     g_free(rel);
     return res;
 }
 
-static void on_exp_open_file(GFile* f, gpointer ud) { abrir_archivo((QuarkWindowCtx*) ud, f); }
+static void on_exp_open_file(GFile* f, gpointer ud)
+{
+    abrir_archivo((QuarkWindowCtx*) ud, f);
+}
 
 static void on_exp_folder_changed(GFile* dir, gpointer ud)
 {
     QuarkWindowCtx* w = ud;
-    if (w->fermion != NULL) quark_fermion_panel_set_cwd(w->fermion, dir);
+    if (w->fermion != NULL)
+    {
+        quark_fermion_panel_set_cwd(w->fermion, dir);
+    }
 }
 
 static void on_exp_relocated(GFile* viejo, GFile* nuevo, gpointer ud)
@@ -558,7 +656,11 @@ static void on_exp_relocated(GFile* viejo, GFile* nuevo, gpointer ud)
     {
         QuarkDoc* d = quark_doc_from_page(gtk_notebook_get_nth_page(w->nb, i));
         GFile* loc = gtk_source_file_get_location(d->sfile);
-        if (loc == NULL) continue;
+        if (loc == NULL)
+        {
+            continue;
+        }
+
         GFile* dest = ruta_reubicada(loc, viejo, nuevo);
         if (dest != NULL)
         {
@@ -568,6 +670,7 @@ static void on_exp_relocated(GFile* viejo, GFile* nuevo, gpointer ud)
             quark_doc_update_tab_label(d);
         }
     }
+
     refrescar_ventana(w);
     actualizar_estado(w);
 }
@@ -588,12 +691,24 @@ static void on_exp_trashed(GFile* eliminado, gpointer ud)
             g_ptr_array_add(pags, p);
         }
     }
-    for (guint i = 0; i < pags->len; i++) quitar_pagina(w, g_ptr_array_index(pags, i));
+
+    for (guint i = 0; i < pags->len; i++)
+    {
+        quitar_pagina(w, g_ptr_array_index(pags, i));
+    }
+
     g_ptr_array_unref(pags);
 }
 
-static void on_exp_status(const char* msg, gpointer ud) { aviso_estado((QuarkWindowCtx*) ud, msg); }
-static void on_exp_error(const char* t, const char* d, gpointer ud) { mostrar_error((QuarkWindowCtx*) ud, t, d); }
+static void on_exp_status(const char* msg, gpointer ud)
+{
+    aviso_estado((QuarkWindowCtx*) ud, msg);
+}
+
+static void on_exp_error(const char* t, const char* d, gpointer ud)
+{
+    mostrar_error((QuarkWindowCtx*) ud, t, d);
+}
 
 static void on_fermion_hide(QuarkFermionPanel* f, gpointer ud)
 {
@@ -606,7 +721,10 @@ static void on_fermion_editor_focus(QuarkFermionPanel* f, gpointer ud)
 {
     (void) f;
     QuarkDoc* d = doc_actual((QuarkWindowCtx*) ud);
-    if (d != NULL) gtk_widget_grab_focus(GTK_WIDGET(d->view));
+    if (d != NULL)
+    {
+        gtk_widget_grab_focus(GTK_WIDGET(d->view));
+    }
 }
 
 static void run_in_current_file_dir(QuarkWindowCtx* w)
@@ -616,12 +734,19 @@ static void run_in_current_file_dir(QuarkWindowCtx* w)
     if (d != NULL)
     {
         GFile* loc = gtk_source_file_get_location(d->sfile);
-        if (loc != NULL) dir = g_file_get_parent(loc);
+        if (loc != NULL)
+        {
+            dir = g_file_get_parent(loc);
+        }
     }
+
     if (dir == NULL)
     {
         GFile* folder = quark_explorer_get_folder(w->explorer);
-        if (folder != NULL) dir = g_object_ref(folder);
+        if (folder != NULL)
+        {
+            dir = g_object_ref(folder);
+        }
     }
 
     GAction* act = g_action_map_lookup_action(G_ACTION_MAP(w->ventana), "terminal");
@@ -632,6 +757,7 @@ static void run_in_current_file_dir(QuarkWindowCtx* w)
         {
             g_action_change_state(act, g_variant_new_boolean(TRUE));
         }
+
         g_variant_unref(st);
     }
 
@@ -660,7 +786,10 @@ static void dialogo_abrir_listo(GObject* src, GAsyncResult* res, gpointer user_d
     GError* err = NULL;
     GListModel* lista = gtk_file_dialog_open_multiple_finish(GTK_FILE_DIALOG(src), res, &err);
     g_clear_error(&err);
-    if (lista == NULL) return;
+    if (lista == NULL)
+    {
+        return;
+    }
 
     guint n = g_list_model_get_n_items(lista);
     for (guint i = 0; i < n; i++)
@@ -669,6 +798,7 @@ static void dialogo_abrir_listo(GObject* src, GAsyncResult* res, gpointer user_d
         quark_window_open_path(w, f);
         g_object_unref(f);
     }
+
     g_object_unref(lista);
 }
 
@@ -700,7 +830,11 @@ static void act_abrir(GSimpleAction* a, GVariant* p, gpointer ud)
     GtkFileDialog* dlg = gtk_file_dialog_new();
     gtk_file_dialog_set_title(dlg, "Abrir archivos");
     GFile* folder = quark_explorer_get_folder(w->explorer);
-    if (folder != NULL) gtk_file_dialog_set_initial_folder(dlg, folder);
+    if (folder != NULL)
+    {
+        gtk_file_dialog_set_initial_folder(dlg, folder);
+    }
+
     gtk_file_dialog_open_multiple(dlg, w->ventana, NULL, dialogo_abrir_listo, w);
     g_object_unref(dlg);
 }
@@ -713,7 +847,11 @@ static void act_abrir_carpeta(GSimpleAction* a, GVariant* p, gpointer ud)
     GtkFileDialog* dlg = gtk_file_dialog_new();
     gtk_file_dialog_set_title(dlg, "Abrir carpeta");
     GFile* folder = quark_explorer_get_folder(w->explorer);
-    if (folder != NULL) gtk_file_dialog_set_initial_folder(dlg, folder);
+    if (folder != NULL)
+    {
+        gtk_file_dialog_set_initial_folder(dlg, folder);
+    }
+
     gtk_file_dialog_select_folder(dlg, w->ventana, NULL, dialogo_carpeta_listo, w);
     g_object_unref(dlg);
 }
@@ -724,7 +862,10 @@ static void act_guardar(GSimpleAction* a, GVariant* p, gpointer ud)
     (void) p;
     QuarkWindowCtx* w = ud;
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL) guardar_doc(w, d, FALSE, NULL, NULL);
+    if (d != NULL)
+    {
+        guardar_doc(w, d, FALSE, NULL, NULL);
+    }
 }
 
 static void act_guardar_como(GSimpleAction* a, GVariant* p, gpointer ud)
@@ -733,7 +874,10 @@ static void act_guardar_como(GSimpleAction* a, GVariant* p, gpointer ud)
     (void) p;
     QuarkWindowCtx* w = ud;
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL) guardar_doc(w, d, TRUE, NULL, NULL);
+    if (d != NULL)
+    {
+        guardar_doc(w, d, TRUE, NULL, NULL);
+    }
 }
 
 static void act_formatear(GSimpleAction* a, GVariant* p, gpointer ud)
@@ -742,7 +886,10 @@ static void act_formatear(GSimpleAction* a, GVariant* p, gpointer ud)
     (void) p;
     QuarkWindowCtx* w = ud;
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL) formatear_doc(w, d);
+    if (d != NULL)
+    {
+        formatear_doc(w, d);
+    }
 }
 
 static void act_formatear_guardar(GSimpleAction* a, GVariant* p, gpointer ud)
@@ -751,7 +898,10 @@ static void act_formatear_guardar(GSimpleAction* a, GVariant* p, gpointer ud)
     (void) p;
     QuarkWindowCtx* w = ud;
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL && formatear_doc(w, d)) guardar_doc(w, d, FALSE, NULL, NULL);
+    if (d != NULL && formatear_doc(w, d))
+    {
+        guardar_doc(w, d, FALSE, NULL, NULL);
+    }
 }
 
 static void act_cerrar_pestana(GSimpleAction* a, GVariant* p, gpointer ud)
@@ -760,7 +910,10 @@ static void act_cerrar_pestana(GSimpleAction* a, GVariant* p, gpointer ud)
     (void) p;
     QuarkWindowCtx* w = ud;
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL) cerrar_doc(w, d);
+    if (d != NULL)
+    {
+        cerrar_doc(w, d);
+    }
 }
 
 static void act_sidebar_estado(GSimpleAction* a, GVariant* valor, gpointer ud)
@@ -790,12 +943,16 @@ static void act_terminal_estado(GSimpleAction* a, GVariant* valor, gpointer ud)
                 w->fermion_pos_inicial = TRUE;
             }
         }
+
         quark_fermion_panel_focus_input(w->fermion);
     }
     else
     {
         QuarkDoc* d = doc_actual(w);
-        if (d != NULL) gtk_widget_grab_focus(GTK_WIDGET(d->view));
+        if (d != NULL)
+        {
+            gtk_widget_grab_focus(GTK_WIDGET(d->view));
+        }
     }
 }
 
@@ -838,6 +995,7 @@ static void act_preferences(GSimpleAction* a, GVariant* p, gpointer ud)
         w->prefs_win = quark_preferences_dialog_new(w->ventana);
         g_signal_connect(w->prefs_win, "destroy", G_CALLBACK(on_prefs_destroy), w);
     }
+
     gtk_window_present(GTK_WINDOW(w->prefs_win));
 }
 
@@ -855,20 +1013,21 @@ static void apply_keybindings(QuarkWindowCtx* w)
         const char* acc = v;
         if (g_strcmp0(act, "win.sidebar") == 0)
         {
-            const char* list[] = { acc, "F9", NULL };
+            const char * list[] = {acc, "F9", NULL};
             gtk_application_set_accels_for_action(w->app, act, list);
         }
         else if (g_strcmp0(act, "win.terminal") == 0)
         {
-            const char* list[] = { acc, "F12", NULL };
+            const char * list[] = {acc, "F12", NULL};
             gtk_application_set_accels_for_action(w->app, act, list);
         }
         else
         {
-            const char* list[] = { acc, NULL };
+            const char * list[] = {acc, NULL};
             gtk_application_set_accels_for_action(w->app, act, list);
         }
     }
+
     g_hash_table_unref(map);
 }
 
@@ -878,7 +1037,10 @@ static void apply_editor_settings_all_docs(QuarkWindowCtx* w)
     for (int i = 0; i < n; i++)
     {
         QuarkDoc* d = quark_doc_from_page(gtk_notebook_get_nth_page(w->nb, i));
-        if (d != NULL) quark_doc_apply_settings(d);
+        if (d != NULL)
+        {
+            quark_doc_apply_settings(d);
+        }
     }
 }
 
@@ -922,6 +1084,7 @@ static void on_config_changed(GObject* obj, GParamSpec* pspec, gpointer user_dat
                                       g_variant_new_boolean(quark_config_get_auto_close_pairs(w->cfg)));
         }
     }
+
     apply_editor_settings_all_docs(w);
     actualizar_estado(w);
 }
@@ -940,13 +1103,19 @@ static void on_pagina_cambiada(GObject* obj, GParamSpec* pspec, gpointer user_da
     refrescar_ventana(w);
     actualizar_estado(w);
     QuarkDoc* d = doc_actual(w);
-    if (d != NULL) gtk_widget_grab_focus(GTK_WIDGET(d->view));
+    if (d != NULL)
+    {
+        gtk_widget_grab_focus(GTK_WIDGET(d->view));
+    }
 }
 
 static void tras_confirmar_ventana(gboolean ok, gpointer data)
 {
     QuarkWindowCtx* w = data;
-    if (ok) gtk_window_close(w->ventana);
+    if (ok)
+    {
+        gtk_window_close(w->ventana);
+    }
 }
 
 static gboolean on_close_request(GtkWindow* win, gpointer user_data)
@@ -964,6 +1133,7 @@ static gboolean on_close_request(GtkWindow* win, gpointer user_data)
             return TRUE;
         }
     }
+
     return FALSE;
 }
 
@@ -974,11 +1144,16 @@ static gboolean on_drop(GtkDropTarget* t, const GValue* v, gdouble x, gdouble y,
     (void) y;
     QuarkWindowCtx* w = ud;
     GdkFileList* fl = g_value_get_boxed(v);
-    if (fl == NULL) return FALSE;
-    for (GSList* l = gdk_file_list_get_files(fl); l != NULL; l = l->next)
+    if (fl == NULL)
+    {
+        return FALSE;
+    }
+
+    for (GSList * l = gdk_file_list_get_files(fl); l != NULL; l = l->next)
     {
         quark_window_open_path(w, G_FILE(l->data));
     }
+
     return TRUE;
 }
 
@@ -1001,6 +1176,7 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
         g_object_unref(build);
         return NULL;
     }
+
     g_free(ruta_ui);
 
     QuarkWindowCtx* w = g_new0(QuarkWindowCtx, 1);
@@ -1039,33 +1215,38 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
     w->explorer = quark_explorer_new(w->ventana, build, &ecbs, w);
 
     static const GActionEntry acciones[] = {
-        { .name = "nuevo", .activate = act_nuevo },
-        { .name = "abrir", .activate = act_abrir },
-        { .name = "abrir-carpeta", .activate = act_abrir_carpeta },
-        { .name = "guardar", .activate = act_guardar },
-        { .name = "guardar-como", .activate = act_guardar_como },
-        { .name = "formatear", .activate = act_formatear },
-        { .name = "formatear-guardar", .activate = act_formatear_guardar },
-        { .name = "cerrar-pestana", .activate = act_cerrar_pestana },
-        { .name = "sidebar", .state = "true", .change_state = act_sidebar_estado },
-        { .name = "terminal", .state = "false", .change_state = act_terminal_estado },
-        { .name = "terminal-file-dir", .activate = act_terminal_file_dir },
-        { .name = "toggle-theme", .state = "true", .change_state = act_tema_estado },
-        { .name = "autocierre", .state = "true", .change_state = act_autocierre_estado },
-        { .name = "preferences", .activate = act_preferences },
+        {
+            .name = "nuevo",.activate = act_nuevo
+        },
+        {.name = "abrir",.activate = act_abrir},
+        {.name = "abrir-carpeta",.activate = act_abrir_carpeta},
+        {.name = "guardar",.activate = act_guardar},
+        {.name = "guardar-como",.activate = act_guardar_como},
+        {.name = "formatear",.activate = act_formatear},
+        {.name = "formatear-guardar",.activate = act_formatear_guardar},
+        {.name = "cerrar-pestana",.activate = act_cerrar_pestana},
+        {.name = "sidebar",.state = "true",.change_state = act_sidebar_estado},
+        {.name = "terminal",.state = "false",.change_state = act_terminal_estado},
+        {.name = "terminal-file-dir",.activate = act_terminal_file_dir},
+        {.name = "toggle-theme",.state = "true",.change_state = act_tema_estado},
+        {.name = "autocierre",.state = "true",.change_state = act_autocierre_estado},
+        {.name = "preferences",.activate = act_preferences},
     };
     g_action_map_add_action_entries(G_ACTION_MAP(w->ventana), acciones, G_N_ELEMENTS(acciones), w);
 
     gboolean sb_vis = quark_config_get_sidebar_visible(w->cfg);
     gtk_widget_set_visible(w->panel_izq, sb_vis);
-    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana), "sidebar")),
-                              g_variant_new_boolean(sb_vis));
+    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana),
+        "sidebar")),
+        g_variant_new_boolean(sb_vis));
     gboolean dark_eff = quark_theme_manager_is_effective_dark(w->tm);
     sync_theme_button_ui(w, dark_eff);
-    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana), "toggle-theme")),
-                              g_variant_new_boolean(dark_eff));
-    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana), "autocierre")),
-                              g_variant_new_boolean(quark_config_get_auto_close_pairs(w->cfg)));
+    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana),
+        "toggle-theme")),
+        g_variant_new_boolean(dark_eff));
+    g_simple_action_set_state(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->ventana),
+        "autocierre")),
+        g_variant_new_boolean(quark_config_get_auto_close_pairs(w->cfg)));
 
     apply_keybindings(w);
     quark_theme_manager_apply_density_to_window(w->tm, GTK_WIDGET(w->ventana));
@@ -1092,23 +1273,38 @@ GtkWindow* quark_window_get_widget(QuarkWindowCtx* w)
 
 void quark_window_free(QuarkWindowCtx* w)
 {
-    if (w == NULL) return;
+    if (w == NULL)
+    {
+        return;
+    }
+
     if (w->aviso_estado_id != 0)
     {
         g_source_remove(w->aviso_estado_id);
         w->aviso_estado_id = 0;
     }
+
     if (w->prefs_win != NULL)
     {
         g_signal_handlers_disconnect_by_data(w->prefs_win, w);
         w->prefs_win = NULL;
     }
-    if (w->tm != NULL) g_signal_handlers_disconnect_by_data(w->tm, w);
-    if (w->cfg != NULL) g_signal_handlers_disconnect_by_data(w->cfg, w);
+
+    if (w->tm != NULL)
+    {
+        g_signal_handlers_disconnect_by_data(w->tm, w);
+    }
+
+    if (w->cfg != NULL)
+    {
+        g_signal_handlers_disconnect_by_data(w->cfg, w);
+    }
+
     if (w->fermion != NULL)
     {
         quark_fermion_panel_shutdown(w->fermion);
     }
+
     quark_explorer_free(w->explorer);
     g_free(w);
 }

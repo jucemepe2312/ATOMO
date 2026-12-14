@@ -27,7 +27,7 @@ char* quark_paths_find_resource(const char* subdir, const char* filename)
     char* dev_data = dir_exe != NULL ? g_build_filename(dir_exe, "..", "quark", "data", NULL) : NULL;
     const char* env_dir = g_getenv("QUARK_DATADIR");
 
-    const char* roots[] = {
+    const char * roots[] = {
         env_dir,
         dir_exe,
         exe_data,
@@ -55,6 +55,7 @@ char* quark_paths_find_resource(const char* subdir, const char* filename)
                 found = p;
                 break;
             }
+
             g_free(p);
         }
 
@@ -64,6 +65,7 @@ char* quark_paths_find_resource(const char* subdir, const char* filename)
             found = p_flat;
             break;
         }
+
         g_free(p_flat);
     }
 
@@ -82,7 +84,7 @@ char* quark_paths_find_dir(const char* subdir)
     char* dev_data = dir_exe != NULL ? g_build_filename(dir_exe, "..", "quark", "data", NULL) : NULL;
     const char* env_dir = g_getenv("QUARK_DATADIR");
 
-    const char* roots[] = {
+    const char * roots[] = {
         env_dir,
         dir_exe,
         exe_data,
@@ -107,6 +109,7 @@ char* quark_paths_find_dir(const char* subdir)
             found = p;
             break;
         }
+
         g_free(p);
     }
 

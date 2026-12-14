@@ -15,8 +15,16 @@ typedef struct
 
 static double clamp01(double v)
 {
-    if (v < 0.0) return 0.0;
-    if (v > 1.0) return 1.0;
+    if (v < 0.0)
+    {
+        return 0.0;
+    }
+
+    if (v > 1.0)
+    {
+        return 1.0;
+    }
+
     return v;
 }
 
@@ -32,14 +40,14 @@ static HSL rgb_to_hsl(double r, double g, double b)
     double mn = fmin(r, fmin(g, b));
     double l = (mx + mn) * 0.5;
     double d = mx - mn;
-    HSL out = { 0.0, 0.0, l };
+    HSL out = {0.0, 0.0, l};
 
     if (d > 1e-6)
     {
-        out.s = (l > 0.5) ? d / (2.0 - mx - mn) : d / (mx + mn);
+        out.s = (l > 0.5) ? d /(2.0 - mx - mn) : d /(mx + mn);
         if (mx == r)
         {
-            out.h = (g - b) / d + (g < b ? 6.0 : 0.0);
+            out.h = (g - b) / d +(g < b ? 6.0 : 0.0);
         }
         else if (mx == g)
         {
@@ -49,6 +57,7 @@ static HSL rgb_to_hsl(double r, double g, double b)
         {
             out.h = (r - g) / d + 4.0;
         }
+
         out.h *= 60.0;
     }
 
@@ -57,11 +66,31 @@ static HSL rgb_to_hsl(double r, double g, double b)
 
 static double hue_to_rgb(double p, double q, double t)
 {
-    if (t < 0.0) t += 1.0;
-    if (t > 1.0) t -= 1.0;
-    if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
-    if (t < 0.5) return q;
-    if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+    if (t < 0.0)
+    {
+        t += 1.0;
+    }
+
+    if (t > 1.0)
+    {
+        t -= 1.0;
+    }
+
+    if (t < 1.0 / 6.0)
+    {
+        return p +(q - p) * 6.0 * t;
+    }
+
+    if (t < 0.5)
+    {
+        return q;
+    }
+
+    if (t < 2.0 / 3.0)
+    {
+        return p +(q - p) * (2.0 / 3.0 - t) * 6.0;
+    }
+
     return p;
 }
 

@@ -91,6 +91,48 @@
     });
   });
 
+  // --- Barra de secciones: la activa muestra icono + nombre ---
+  const navLinks = [...document.querySelectorAll('.nav-link[data-nav]')];
+  const navSections = navLinks.map((l) => document.getElementById(l.dataset.nav));
+
+  function updateNav() {
+    const line = window.innerHeight * 0.35;
+    let current = null;
+    navSections.forEach((s) => {
+      if (s && s.getBoundingClientRect().top <= line) current = s.id;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      current = navLinks[navLinks.length - 1].dataset.nav;
+    }
+    navLinks.forEach((l) => {
+      const active = l.dataset.nav === current;
+      l.classList.toggle('is-active', active);
+      if (active) l.setAttribute('aria-current', 'page');
+      else l.removeAttribute('aria-current');
+    });
+  }
+
+  // Cada píldora lleva a su sección con scroll suave y se activa al instante
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  navLinks.forEach((l) => {
+    l.addEventListener('click', (e) => {
+      const target = document.getElementById(l.dataset.nav);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: l.dataset.nav === 'inicio' ? 'start' : 'start' });
+      history.replaceState(null, '', '#' + l.dataset.nav);
+      navLinks.forEach((o) => {
+        const on = o === l;
+        o.classList.toggle('is-active', on);
+        if (on) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
+      });
+    });
+  });
+
+  window.addEventListener('scroll', updateNav, { passive: true });
+  window.addEventListener('resize', updateNav);
+  updateNav();
+
   // --- Copy to Clipboard ---
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {

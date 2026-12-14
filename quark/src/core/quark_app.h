@@ -20,7 +20,7 @@ G_BEGIN_DECLS
  *
  * Returns: código de salida del proceso.
  */
-int quark_app_run(int argc, char** argv);
+int quark_app_run(int argc, char**argv);
 
 G_END_DECLS
 
