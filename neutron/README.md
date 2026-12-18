@@ -1,9 +1,10 @@
-# Neutron 🧠
+# Neutron 
+
 
 **Grabador de imágenes ISO en C puro para Linux.**
 
 Neutron es una herramienta de terminal (TUI) escrita en C que permite grabar imágenes de disco (ISOs) en dispositivos USB de forma segura y sin depender de comandos externos como `dd`.
-
+<img width="1146" height="620" alt="Screenshot_2026-12-18-173639" src="https://github.com/user-attachments/assets/04cd1dbb-6725-47bf-8c6a-f311e7688e5e" />
 Parte del ecosistema de herramientas de sistema con temática de física de partículas: **Quark**, **Neutron**, **Photon**, **Tachyon**, **Gluon**, **Electron**, **Átomo**.
 
 ## ¿Qué hace diferente a Neutron?
