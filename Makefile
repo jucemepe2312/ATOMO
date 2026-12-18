@@ -47,7 +47,7 @@ quark/data/schemas/gschemas.compiled: quark/data/schemas/julio.github.quark.gsch
 	@command -v glib-compile-schemas >/dev/null 2>&1 && glib-compile-schemas quark/data/schemas || true
 
 neutron: neutron/src/neutrontui.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron $(shell pkg-config --cflags --libs openssl)
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron $(shell pkg-config --cflags --libs openssl) -lncurses
 
 electron: electron/src/electron.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/electron

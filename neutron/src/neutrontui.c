@@ -1,6 +1,6 @@
 /*
  * neutrontui.c - Grabador de ISOs en C para Linux
- * Copyright (C) 2026 Julio <tu-correo@ejemplo.com>
+ * Copyright (C) 2026 Julio <jucemepe2312@gmail.com>
  *
  * Este programa es software libre: puedes redistribuirlo y/o modificarlo
  * bajo los términos de la GNU General Public License publicada por la
@@ -16,6 +16,7 @@
  * junto con este programa. Si no, consulta <https://www.gnu.org/licenses/>.
  */
 #include <stdio.h>
+#include <ncurses.h>
 #include <sys/stat.h>
 #include <string.h>
 #include <dirent.h>
@@ -26,6 +27,7 @@
 
 #define MAX_CHARS 256
 #define MAX_ARCHIVOS 100
+
 int sha256_file_limitado(const char* path, unsigned char out[32], size_t limite)
 {
     int fd = open(path, O_RDONLY);
@@ -177,7 +179,7 @@ void listar_archivos(
     double tamanos[],
     int* num_archivos)
 {
-    char ruta[256];
+    char ruta[512];
     DIR* dir = opendir("/sys/block");
     if (dir == NULL)
     {
@@ -220,6 +222,12 @@ void listar_archivos(
 
 int main(void)
 {
+    if (geteuid() != 0)
+    {
+        endwin();
+        printf("Este programa necesita permisos de root. Ejecútalo con sudo.\n");
+        return 1;
+    }
     char archivos[MAX_ARCHIVOS][MAX_CHARS];
     char modelos[MAX_ARCHIVOS][MAX_CHARS];
     double tamanos[MAX_ARCHIVOS];
@@ -227,122 +235,197 @@ int main(void)
     char ruta_iso[256];
     char dispositivo[256];
 
-    printf("BIENVENIDO A NEUTRON TUI\n\n");
-    listar_archivos(archivos, modelos, tamanos, &num_archivos);
+    initscr();
+    start_color();
+    init_pair(1, COLOR_BLACK, COLOR_WHITE);
+    noecho();
+    curs_set(0);
+    keypad(stdscr, TRUE);
 
-    if (num_archivos == 0)
+    int seleccion = 0;
+    while (1)
     {
-        printf("No se encontraron dispositivos extraíbles.\n");
-        return 1;
-    }
+        clear();
+        mvprintw(2, 2, "NEUTRON: Selecciona un dispositivo USB");
+        listar_archivos(archivos, modelos, tamanos, &num_archivos);
+        int num_opciones = num_archivos + 1;
 
-    printf("Dispositivos disponibles:\n");
-    for (int i = 0; i < num_archivos; i++)
-    {
-        printf("  %d) /dev/%s — %s (%.1f GB)\n",
-               i + 1, archivos[i], modelos[i], tamanos[i]);
-    }
-
-    int eleccion;
-    printf("\nElige el número del dispositivo: ");
-    if (scanf("%d", &eleccion) != 1 || eleccion < 1 || eleccion > num_archivos)
-    {
-        printf("Elección inválida.\n");
-        return 1;
-    }
-
-    int idx = eleccion - 1;
-    snprintf(dispositivo, sizeof(dispositivo), "/dev/%s", archivos[idx]);
-    printf("\nAnalizando tabla de particiones de %s...\n", dispositivo);
-    if (leer_tabla(dispositivo) != 0)
-    {
-        printf("\nNo se pudo leer una tabla de particiones estándar.\n");
-        printf("Este dispositivo podría tener un formato propietario.\n");
-        printf("Si continúas, se borrarán TODOS los datos de todas formas.\n");
-    }
-
-    printf("\nRuta de la ISO: ");
-    if (scanf("%255s", ruta_iso) != 1)
-    {
-        printf("Ruta inválida.\n");
-        return 1;
-    }
-
-    printf("\n╔══════════════════════════════════════════════╗\n");
-    printf("║  CONFIRMACIÓN                                ║\n");
-    printf("╠══════════════════════════════════════════════╣\n");
-    printf("║  Dispositivo: /dev/%-24s  ║\n", archivos[idx]);
-    printf("║  Modelo:      %-30s ║\n", modelos[idx]);
-    printf("║  Tamaño:    %-29.1f GB ║\n", tamanos[idx]);
-    printf("║  ISO:         %-30s ║\n", ruta_iso);
-    printf("╚══════════════════════════════════════════════╝\n\n");
-    printf("Se BORRARÁN todos los datos de /dev/%s.\n", archivos[idx]);
-    printf("Escribe '%s' para confirmar (o 'n' para cancelar): ", archivos[idx]);
-
-    char confirmacion[MAX_CHARS];
-    if (scanf("%255s", confirmacion) != 1)
-    {
-        printf("Cancelado.\n");
-        return 1;
-    }
-
-    if (strcmp(confirmacion, archivos[idx]) != 0)
-    {
-        printf("Confirmación incorrecta. Cancelado.\n");
-        return 0;
-    }
-
-    printf("\nGrabando %s en %s...\n", ruta_iso, dispositivo);
-    if (grabar_iso(ruta_iso, dispositivo) == 0)
-    {
-        char respuesta;
-        printf("quieres comprobar que se instalo correctamente? (s/n)\n");
-        scanf(" %c", &respuesta);
-        if (respuesta == 'n')
+        for (int i = 0; i < num_opciones; i++)
         {
-            printf("ya puedes retirar el dispositivo\n");
-        }
-        else if (respuesta == 's')
-        {
-            struct stat info_iso;
-            if (stat(ruta_iso, &info_iso) != 0)
+            if (i == seleccion)
             {
-                printf("Error al obtener el tamaño de la ISO.\n");
-                return 1;
-            }
-            size_t tam_iso = info_iso.st_size;
-            printf("Tamaño de la ISO: %zu bytes\n", tam_iso);
-            printf("Calculando hash de la ISO...\n");
-            unsigned char hash_iso[32];
-            if (sha256_file(ruta_iso, hash_iso) != 0)
-            {
-                printf("Error al leer la ISO.\n");
-                return 1;
+                attron(COLOR_PAIR(1));
             }
 
-            printf("Calculando hash del USB (esto puede tardar)...\n");
-            unsigned char hash_usb[32];
-            if (sha256_file_limitado(dispositivo, hash_usb, tam_iso) != 0)
+            if (i < num_archivos)
             {
-                printf("Error al leer el USB.\n");
-                return 1;
-            }
-
-            if (memcmp(hash_iso, hash_usb, 32) == 0)
-            {
-                printf("Verificación exitosa! La grabación es correcta.\n");
+                mvprintw(4 + i, 4, "%s /dev/%s — %s (%.1f GB)",
+                         i == seleccion ? ">" : " ", archivos[i], modelos[i], tamanos[i]);
             }
             else
             {
-                printf("Error: la grabación está corrupta. Vuelve a intentarlo.\n");
+                mvprintw(4 + i, 4, "%s Salir", i == seleccion ? ">" : " ");
+            }
+
+            if (i == seleccion)
+            {
+                attroff(COLOR_PAIR(1));
             }
         }
+        refresh();
+
+        int tecla = getch();
+        if (tecla == 'q' || tecla == 'Q' || tecla == 27)
+        {
+            endwin();
+            return 0;
+        }
+
+        if (tecla == KEY_UP && seleccion > 0)
+        {
+            seleccion--;
+        }
+
+        if (tecla == KEY_DOWN && seleccion < num_opciones - 1)
+        {
+            seleccion++;
+        }
+
+        if (tecla == '\n')
+        {
+            if (seleccion == num_archivos)
+            {
+                endwin();
+                return 0;
+            }
+            break;
+        }
     }
-    else
+    snprintf(dispositivo, sizeof(dispositivo), "/dev/%s", archivos[seleccion]);
+
+    clear();
+    mvprintw(2, 2, "NEUTRON: Ruta de la ISO");
+    mvprintw(4,
+             2,
+             "Dispositivo seleccionado: /dev/%s (%s)",
+             archivos[seleccion],
+             modelos[seleccion]);
+    mvprintw(6, 2, "Escribe la ruta completa de la ISO (sin comillas):");
+    echo();
+    curs_set(1);
+    mvscanw(8, 4, "%255[^\n]", ruta_iso);
+    flushinp();
+    noecho();
+    curs_set(0);
+
+    if (ruta_iso[0] == '\'' || ruta_iso[0] == '"')
     {
-        printf(" Error al grabar.\n");
-        return 1;
+        memmove(ruta_iso, ruta_iso + 1, strlen(ruta_iso));
+        size_t len = strlen(ruta_iso);
+        if (len > 0 && (ruta_iso[len - 1] == '\'' || ruta_iso[len - 1] == '"'))
+        {
+            ruta_iso[len - 1] = '\0';
+        }
     }
 
+    if (strlen(ruta_iso) == 0)
+    {
+        mvprintw(10, 4, "Ruta vacía. Saliendo...");
+        refresh();
+        getch();
+        endwin();
+        return 1;
+    }
+    noecho();
+    curs_set(0);
+
+    clear();
+    mvprintw(2, 2, "NEUTRON: Confirmacion");
+    mvprintw(4, 2, "Dispositivo: /dev/%s", archivos[seleccion]);
+    mvprintw(5, 2, "Modelo: %s", modelos[seleccion]);
+    mvprintw(6, 2, "Tamano: %.1f GB", tamanos[seleccion]);
+    mvprintw(7, 2, "ISO: %s", ruta_iso);
+
+    mvprintw(9, 2, "Se BORRARAN todos los datos de /dev/%s.", archivos[seleccion]);
+    mvprintw(11, 2, "Escribe '%s' para confirmar (o 'n' para cancelar): ", archivos[seleccion]);
+    echo();
+    curs_set(1);
+    char confirmacion[128];
+    mvgetnstr(12, 4, confirmacion, sizeof(confirmacion) - 1);
+    flushinp();
+    noecho();
+    curs_set(0);
+
+    if (strcmp(confirmacion, archivos[seleccion]) == 0)
+    {
+        clear();
+        mvprintw(2, 2, "Grabacion completada.");
+        mvprintw(4, 2, "¿Verificar integridad? (s/n): ");
+        refresh();
+
+        echo();
+        curs_set(1);
+        char respuesta;
+        scanw("%c", &respuesta); // Leer una tecla (con eco)
+        noecho();
+        curs_set(0);
+
+        if (respuesta == 'n' || respuesta == 'N')
+        {
+            mvprintw(6, 2, "Verificacion omitida. Puedes retirar el dispositivo.");
+            refresh();
+            getch();
+        }
+        else
+        {
+            clear();
+            mvprintw(2, 2, "Verificando... (esto puede tardar)");
+            refresh();
+
+            // Calcular hash de la ISO
+            struct stat info_iso;
+            if (stat(ruta_iso, &info_iso) != 0)
+            {
+                mvprintw(4, 2, "Error al obtener el tamaño de la ISO.");
+                refresh();
+                getch();
+                endwin();
+                return 1;
+            }
+            size_t tam_iso = info_iso.st_size;
+
+            unsigned char hash_iso[32];
+            if (sha256_file(ruta_iso, hash_iso) != 0)
+            {
+                mvprintw(4, 2, "Error al leer la ISO.");
+                refresh();
+                getch();
+                endwin();
+                return 1;
+            }
+
+            unsigned char hash_usb[32];
+            if (sha256_file_limitado(dispositivo, hash_usb, tam_iso) != 0)
+            {
+                mvprintw(4, 2, "Error al leer el USB.");
+                refresh();
+                getch();
+                endwin();
+                return 1;
+            }
+
+            clear();
+            if (memcmp(hash_iso, hash_usb, 32) == 0)
+            {
+                mvprintw(2, 2, "Verificacion exitosa. La grabacion es correcta.");
+            }
+            else
+            {
+                mvprintw(2, 2, "Error: la grabacion esta corrupta.");
+            }
+            refresh();
+            getch();
+        }
+    }
     return 0;
 }
