@@ -1,7 +1,8 @@
+
 # Graviton
 
 Gestor interactivo en `ncurses` para compilar, actualizar y reinstalar los componentes del ecosistema [Átomo](../README.md).
-
+<img width="1046" height="556" alt="Screenshot_2026-12-18-173511" src="https://github.com/user-attachments/assets/eb56963d-1898-41ff-a261-883570ceeb1c" />
 ## Propósito en Átomo
 
 Ofrecer una interfaz TUI sencilla —accesible directamente o desde la opción 9 del lanzador `atomo`— para recompilar todo el monorepo, compilar un único subproyecto o sincronizar y reinstalar el repositorio desde `origin/main`.
