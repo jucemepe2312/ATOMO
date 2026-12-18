@@ -12,6 +12,7 @@ SHARE_INST = $(PREFIX)/share/atomo
 GTK4    = $(shell pkg-config --cflags --libs gtk4)
 GSV     = $(shell pkg-config --cflags --libs gtksourceview-5)
 ADWAITA = $(shell pkg-config --exists libadwaita-1 && echo "-DHAVE_LIBADWAITA" && pkg-config --cflags --libs libadwaita-1)
+VTE     = $(shell pkg-config --cflags --libs vte-2.91-gtk4)
 NCURSES = -lncurses
 
 QUARK_SRCS = \
@@ -20,12 +21,14 @@ QUARK_SRCS = \
 	quark/src/core/quark_doc.c \
 	quark/src/core/quark_formato.c \
 	quark/src/core/quark_paths.c \
+	quark/src/core/quark_search.c \
 	quark/src/config/config.c \
 	quark/src/themes/palette_m3.c \
 	quark/src/themes/theme_manager.c \
 	quark/src/terminal/terminal_fermion.c \
 	quark/src/ui/preferences_dialog.c \
 	quark/src/ui/explorer.c \
+	quark/src/ui/search_panel.c \
 	quark/src/ui/window.c
 
 # El target 'all' compila todo, pero no depende de 'atomo' y 'launcher' a la vez
@@ -39,7 +42,7 @@ atomo: src/launcher.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/atomo -lncurses
 
 quark: $(QUARK_SRCS) quark/data/schemas/gschemas.compiled | $(BINDIR)
-	$(CC) $(CFLAGS) -Wno-unused-parameter -Iquark/src -DQUARK_DATADIR=\"/usr/local/share/atomo/quark/data\" $(QUARK_SRCS) -o $(BINDIR)/quark $(GTK4) $(GSV) $(ADWAITA) -lm
+	$(CC) $(CFLAGS) -Wno-unused-parameter -Iquark/src -DQUARK_DATADIR=\"/usr/local/share/atomo/quark/data\" $(QUARK_SRCS) -o $(BINDIR)/quark $(GTK4) $(GSV) $(ADWAITA) $(VTE) -lm
 quark/data/schemas/gschemas.compiled: quark/data/schemas/julio.github.quark.gschema.xml
 	@command -v glib-compile-schemas >/dev/null 2>&1 && glib-compile-schemas quark/data/schemas || true
 

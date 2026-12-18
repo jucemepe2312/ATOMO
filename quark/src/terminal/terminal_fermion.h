@@ -1,5 +1,5 @@
 /*
- * terminal_fermion.h - Terminal integrada Fermion con pestañas, splits y búsqueda Ctrl+R.
+ * terminal_fermion.h - Terminal integrada Fermion con pestañas, y splits (VTE).
  */
 #ifndef QUARK_TERMINAL_FERMION_H
 #define QUARK_TERMINAL_FERMION_H
@@ -59,6 +59,10 @@ void quark_fermion_panel_focus_input(QuarkFermionPanel* self);
  */
 void quark_fermion_panel_shutdown(QuarkFermionPanel* self);
 
+gboolean quark_fermion_panel_has_focus(QuarkFermionPanel* self);
+void quark_fermion_panel_clear_line(QuarkFermionPanel* self);
+
 G_END_DECLS
 
 #endif /* QUARK_TERMINAL_FERMION_H */
+

@@ -3,7 +3,7 @@
   quark-light.xml - Esquema claro Material 3 para GtkSourceView 5.
   Armoniza con material-light.css (#FFFFFF / #F4F3FA / #4F5B92 / #1A1B21).
 -->
-<style-scheme id="quark-light" name="Quark Light (Material)" version="1.1">
+<style-scheme id="quark-light" name="Quark Light (Material)" version="1.0">
   <author>Quark</author>
   <description>Esquema claro Material 3 con alto contraste y jerarquía tonal</description>
 

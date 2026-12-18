@@ -3,7 +3,7 @@
   expressive-mint.xml - Esquema claro Expressive Mint para GtkSourceView 5.
   Armoniza con expressive-mint.css (#FFFFFF / #EFF5F0 / #006C51 / #171D1A).
 -->
-<style-scheme id="expressive-mint" name="Expressive Mint" version="1.1">
+<style-scheme id="expressive-mint" name="Expressive Mint" version="1.0">
   <author>Quark</author>
   <description>Esquema claro Material 3 Expressive Mint con contraste optimizado</description>
 

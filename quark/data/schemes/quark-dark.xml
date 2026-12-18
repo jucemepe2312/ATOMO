@@ -3,7 +3,7 @@
   quark-dark.xml - Esquema oscuro Material 3 para GtkSourceView 5.
   Armoniza con material-dark.css (#0D0E13 / #1A1B21 / #B8C4FF / #E3E1E9).
 -->
-<style-scheme id="quark-dark" name="Quark Dark (Material)" version="1.1">
+<style-scheme id="quark-dark" name="Quark Dark (Material)" version="1.0">
   <author>Quark</author>
   <description>Esquema oscuro Material 3 con alto contraste y jerarquía tonal</description>
 

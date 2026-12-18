@@ -4,6 +4,7 @@
 #include "window.h"
 #include "explorer.h"
 #include "preferences_dialog.h"
+#include "search_panel.h"
 #include "../config/config.h"
 #include "../core/quark_doc.h"
 #include "../core/quark_formato.h"
@@ -32,6 +33,20 @@ struct _QuarkWindowCtx
     GtkWidget* panel_izq;
     GtkLabel* lbl_pos;
     GtkLabel* lbl_lang;
+
+    GtkWidget* paned;
+    GtkWidget* sb_header;
+    GtkWidget* scr_arbol;
+    QuarkSearchPanel* search;
+    gboolean en_busqueda;
+    int paned_pos_previa;
+
+    GFile* ir_archivo;
+    int ir_linea;
+    int ir_col;
+
+    GHashTable* accels_guardados;
+    gboolean accels_en_terminal;
 
     GtkWidget* paned_term;
     QuarkFermionPanel* fermion;
@@ -413,6 +428,31 @@ typedef struct
     GtkWidget* scr;
 } LoadCtx;
 
+/* Coloca el cursor en línea/columna (base 1) y deja el editor con el foco */
+static void ir_a_posicion(QuarkDoc* doc, int linea, int col)
+{
+    GtkTextBuffer* tb = GTK_TEXT_BUFFER(doc->buffer);
+    GtkTextIter it;
+    gtk_text_buffer_get_iter_at_line(tb, &it, MAX(linea - 1, 0));
+    int n = gtk_text_iter_get_chars_in_line(&it);
+    gtk_text_iter_set_line_offset(&it, CLAMP(col - 1, 0, MAX(n - 1, 0)));
+    gtk_text_buffer_place_cursor(tb, &it);
+    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(doc->view), gtk_text_buffer_get_insert(tb),
+                                 0.1, TRUE, 0.5, 0.3);
+    gtk_widget_grab_focus(GTK_WIDGET(doc->view));
+}
+
+/* Si había un salto pendiente a este archivo (desde el buscador), lo aplica */
+static void aplicar_salto_pendiente(QuarkWindowCtx* w, QuarkDoc* doc)
+{
+    GFile* loc = gtk_source_file_get_location(doc->sfile);
+    if (w->ir_archivo != NULL && loc != NULL && g_file_equal(loc, w->ir_archivo))
+    {
+        ir_a_posicion(doc, w->ir_linea, w->ir_col);
+        g_clear_object(&w->ir_archivo);
+    }
+}
+
 static void carga_lista(GObject* src, GAsyncResult* res, gpointer user_data)
 {
     LoadCtx* lc = user_data;
@@ -448,6 +488,7 @@ static void carga_lista(GObject* src, GAsyncResult* res, gpointer user_data)
         quark_doc_update_tab_label(doc);
         refrescar_ventana(w);
         actualizar_estado(w);
+        aplicar_salto_pendiente(w, doc);
     }
 
     g_object_unref(scr);
@@ -642,6 +683,11 @@ static void on_exp_open_file(GFile* f, gpointer ud)
 static void on_exp_folder_changed(GFile* dir, gpointer ud)
 {
     QuarkWindowCtx* w = ud;
+    if (w->search != NULL)
+    {
+        quark_search_panel_set_root_dir(w->search, dir);
+    }
+
     if (w->fermion != NULL)
     {
         quark_fermion_panel_set_cwd(w->fermion, dir);
@@ -724,6 +770,147 @@ static void on_fermion_editor_focus(QuarkFermionPanel* f, gpointer ud)
     if (d != NULL)
     {
         gtk_widget_grab_focus(GTK_WIDGET(d->view));
+    }
+}
+
+/* ---------- Buscador de proyecto (Ctrl+H) ---------- */
+
+static void busqueda_mostrar(QuarkWindowCtx* w, gboolean ver)
+{
+    if (w->search == NULL || w->en_busqueda == ver)
+    {
+        if (ver && w->search != NULL)
+        {
+            quark_search_panel_focus_entry(w->search);
+        }
+
+        return;
+    }
+
+    w->en_busqueda = ver;
+    if (ver)
+    {
+        GAction* sb = g_action_map_lookup_action(G_ACTION_MAP(w->ventana), "sidebar");
+        if (sb != NULL)
+        {
+            GVariant* st = g_action_get_state(sb);
+            if (!g_variant_get_boolean(st))
+            {
+                g_action_change_state(sb, g_variant_new_boolean(TRUE));
+            }
+
+            g_variant_unref(st);
+        }
+
+        w->paned_pos_previa = gtk_paned_get_position(GTK_PANED(w->paned));
+        if (w->paned_pos_previa < 320)
+        {
+            gtk_paned_set_position(GTK_PANED(w->paned), 320);
+        }
+
+        quark_search_panel_set_root_dir(w->search, quark_explorer_get_folder(w->explorer));
+    }
+    else if (w->paned_pos_previa > 0)
+    {
+        gtk_paned_set_position(GTK_PANED(w->paned), w->paned_pos_previa);
+    }
+
+    gtk_widget_set_visible(w->sb_header, !ver);
+    gtk_widget_set_visible(w->scr_arbol, !ver);
+    gtk_widget_set_visible(GTK_WIDGET(w->search), ver);
+
+    if (ver)
+    {
+        quark_search_panel_focus_entry(w->search);
+    }
+    else
+    {
+        QuarkDoc* d = doc_actual(w);
+        if (d != NULL)
+        {
+            gtk_widget_grab_focus(GTK_WIDGET(d->view));
+        }
+    }
+}
+
+static void on_busqueda_cerrar(QuarkSearchPanel* p, gpointer ud)
+{
+    (void) p;
+    busqueda_mostrar((QuarkWindowCtx*) ud, FALSE);
+}
+
+static void on_busqueda_abrir(QuarkSearchPanel* p, GFile* f, int linea, int col, gpointer ud)
+{
+    (void) p;
+    QuarkWindowCtx* w = ud;
+    g_clear_object(&w->ir_archivo);
+
+    int n = gtk_notebook_get_n_pages(w->nb);
+    for (int i = 0; i < n; i++)
+    {
+        QuarkDoc* d = quark_doc_from_page(gtk_notebook_get_nth_page(w->nb, i));
+        GFile* loc = gtk_source_file_get_location(d->sfile);
+        if (loc != NULL && g_file_equal(loc, f))
+        {
+            gtk_notebook_set_current_page(w->nb, i);
+            ir_a_posicion(d, linea, col);
+            return;
+        }
+    }
+
+    w->ir_archivo = g_object_ref(f);
+    w->ir_linea = linea;
+    w->ir_col = col;
+    abrir_archivo(w, f);
+}
+
+static void act_buscar(GSimpleAction* a, GVariant* p, gpointer ud)
+{
+    (void) a;
+    (void) p;
+    busqueda_mostrar((QuarkWindowCtx*) ud, TRUE);
+}
+
+/* ---------- Atajos del editor suspendidos mientras Fermion tiene el foco ---------- */
+
+static const char* const ACCELS_EDITOR[] = {
+    "win.nuevo", "win.abrir", "win.abrir-carpeta", "win.guardar", "win.guardar-como",
+    "win.formatear", "win.formatear-guardar", "win.cerrar-pestana", "win.search-project",
+    "win.sidebar", "win.toggle-theme", "win.preferences", NULL
+};
+
+static void on_foco_cambiado(GObject* win, GParamSpec* pspec, gpointer ud)
+{
+    (void) win;
+    (void) pspec;
+    QuarkWindowCtx* w = ud;
+    gboolean en_term = w->fermion != NULL && quark_fermion_panel_has_focus(w->fermion);
+    if (en_term == w->accels_en_terminal)
+    {
+        return;
+    }
+
+    w->accels_en_terminal = en_term;
+    for (int i = 0; ACCELS_EDITOR[i] != NULL; i++)
+    {
+        const char* act = ACCELS_EDITOR[i];
+        if (en_term)
+        {
+            char** actuales = gtk_application_get_accels_for_action(w->app, act);
+            g_hash_table_replace(w->accels_guardados, g_strdup(act), actuales);
+            const char* sin[] = {NULL};
+            const char* solo_f9[] = {"F9", NULL};
+            gtk_application_set_accels_for_action(w->app, act,
+                g_strcmp0(act, "win.sidebar") == 0 ? solo_f9 : sin);
+        }
+        else
+        {
+            char** guardados = g_hash_table_lookup(w->accels_guardados, act);
+            if (guardados != NULL)
+            {
+                gtk_application_set_accels_for_action(w->app, act, (const char* const*) guardados);
+            }
+        }
     }
 }
 
@@ -1190,6 +1377,11 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
     w->lbl_pos = GTK_LABEL(gtk_builder_get_object(build, "lbl_pos"));
     w->lbl_lang = GTK_LABEL(gtk_builder_get_object(build, "lbl_lang"));
     w->paned_term = GTK_WIDGET(gtk_builder_get_object(build, "paned_term"));
+    w->paned = GTK_WIDGET(gtk_builder_get_object(build, "paned"));
+    w->scr_arbol = GTK_WIDGET(gtk_builder_get_object(build, "scr_arbol"));
+    w->sb_header = gtk_widget_get_first_child(w->panel_izq);
+    w->accels_guardados = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
+                                                (GDestroyNotify) g_strfreev);
     w->btn_tema = GTK_WIDGET(gtk_builder_get_object(build, "btn_tema"));
 
     g_object_set_data(G_OBJECT(w->ventana), "quark-wctx", w);
@@ -1202,6 +1394,18 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
     g_signal_connect(w->fermion, "request-hide", G_CALLBACK(on_fermion_hide), w);
     g_signal_connect(w->fermion, "request-editor-focus", G_CALLBACK(on_fermion_editor_focus), w);
     g_signal_connect(w->fermion, "request-run-in-file-dir", G_CALLBACK(on_fermion_run_file_dir), w);
+
+    g_object_add_weak_pointer(G_OBJECT(w->fermion), (gpointer*) &w->fermion);
+
+    /* Montar buscador de proyecto (sustituye al explorador en la barra lateral al abrirse) */
+    w->search = QUARK_SEARCH_PANEL(quark_search_panel_new());
+    gtk_widget_set_size_request(GTK_WIDGET(w->search), 260, -1);
+    gtk_widget_set_vexpand(GTK_WIDGET(w->search), TRUE);
+    gtk_widget_set_visible(GTK_WIDGET(w->search), FALSE);
+    gtk_box_append(GTK_BOX(w->panel_izq), GTK_WIDGET(w->search));
+    g_object_add_weak_pointer(G_OBJECT(w->search), (gpointer*) &w->search);
+    g_signal_connect(w->search, "open-match", G_CALLBACK(on_busqueda_abrir), w);
+    g_signal_connect(w->search, "request-close", G_CALLBACK(on_busqueda_cerrar), w);
 
     /* Montar explorador */
     QuarkExplorerCallbacks ecbs = {
@@ -1231,6 +1435,7 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
         {.name = "toggle-theme",.state = "true",.change_state = act_tema_estado},
         {.name = "autocierre",.state = "true",.change_state = act_autocierre_estado},
         {.name = "preferences",.activate = act_preferences},
+        {.name = "search-project",.activate = act_buscar},
     };
     g_action_map_add_action_entries(G_ACTION_MAP(w->ventana), acciones, G_N_ELEMENTS(acciones), w);
 
@@ -1249,6 +1454,18 @@ QuarkWindowCtx* quark_window_create(GtkApplication* app)
         g_variant_new_boolean(quark_config_get_auto_close_pairs(w->cfg)));
 
     apply_keybindings(w);
+    {
+        char** actual = gtk_application_get_accels_for_action(app, "win.search-project");
+        if (actual == NULL || actual[0] == NULL)
+        {
+            const char* ctrl_h[] = {"<Control>h", NULL};
+            gtk_application_set_accels_for_action(app, "win.search-project", ctrl_h);
+        }
+
+        g_strfreev(actual);
+    }
+
+    g_signal_connect(w->ventana, "notify::focus-widget", G_CALLBACK(on_foco_cambiado), w);
     quark_theme_manager_apply_density_to_window(w->tm, GTK_WIDGET(w->ventana));
 
     g_signal_connect(w->ventana, "close-request", G_CALLBACK(on_close_request), w);
@@ -1305,6 +1522,9 @@ void quark_window_free(QuarkWindowCtx* w)
         quark_fermion_panel_shutdown(w->fermion);
     }
 
+    g_clear_object(&w->ir_archivo);
+    g_clear_pointer(&w->accels_guardados, g_hash_table_unref);
     quark_explorer_free(w->explorer);
     g_free(w);
 }
+
