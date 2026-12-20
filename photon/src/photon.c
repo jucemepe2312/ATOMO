@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-
+#include <ncurses.h>
 
 static double segundos(void)
 {
@@ -31,12 +31,13 @@ static double segundos(void)
     return t.tv_sec + t.tv_nsec * 1e-9;
 }
 
-void medir_memoria()
+void medir_memoria(char *resultado, size_t tam)
 {
     const size_t n = 1u << 24;
     int* a = malloc(n * sizeof(*a));
     if (!a)
     {
+        snprintf(resultado, tam, "Error: malloc falló");
         return;
     }
 
@@ -47,27 +48,29 @@ void medir_memoria()
 
     volatile long long suma = 0;
     const int repeticiones = 5;
+    double tiempo_por_acceso = 0;
 
     for (int r = 0; r < repeticiones; r++)
     {
         double inicio = segundos();
-
         for (size_t i = 0; i < n; i++)
         {
             suma += a[i];
-        } // Acceso secuencial
-
+        }
         double fin = segundos();
-        printf("Tiempo por acceso: %.2f ns\n",
-               (fin - inicio) * 1e9 / n);
+        tiempo_por_acceso = (fin - inicio) * 1e9 / n;
     }
 
-    printf("Suma: %lld\n", suma);
-    free(a);
+    snprintf(resultado, tam,
+             "Memoria Benchmark\n"
+             "Tiempo por acceso: %.2f ns\n"
+             "Suma: %lld\n",
+             tiempo_por_acceso, suma);
 
+    free(a);
 }
 
-void medir_disco()
+void medir_disco(char *resultado, size_t tam)
 {
     struct timespec inicio, fin;
     int fd = open("test.bin", O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -97,64 +100,141 @@ void medir_disco()
     close(fd);
     unlink("test.bin");
 
-    double tiempo = (fin.tv_sec - inicio.tv_sec) +(fin.tv_nsec - inicio.tv_nsec) / 1e9;
-    printf("Tiempo: %.4f segundos\n", tiempo);
-    printf("Velocidad: %.2f MB/s\n", 500.0 / tiempo);
+    double tiempo = (fin.tv_sec - inicio.tv_sec) + (fin.tv_nsec - inicio.tv_nsec) / 1e9;
+    snprintf(resultado, tam,
+             "Disco Benchmark\n"
+             "Tiempo: %.4f segundos\n"
+             "Velocidad: %.2f MB/s\n",
+             tiempo, 500.0 / tiempo);
 }
 
-int medir_cpu(unsigned long long num_operaciones)
+int medir_cpu(unsigned long long num_operaciones, char *resultado, size_t tam)
 {
     struct timespec inicio, fin;
     clock_gettime(CLOCK_MONOTONIC, &inicio);
 
-    volatile unsigned long long resultado = 1;
+    volatile unsigned long long res = 1;
     for (int i = 0; i < num_operaciones; i++)
     {
-
-        resultado = resultado * 3 + 1;
+        res = res * 3 + 1;
     }
 
     clock_gettime(CLOCK_MONOTONIC, &fin);
-    double tiempo = (fin.tv_sec - inicio.tv_sec) +(fin.tv_nsec - inicio.tv_nsec) / 1e9;
-    printf("Tiempo: %.6f segundos\n", tiempo);
-    printf("%llu\n", resultado);
-    printf("operaciones por segundo: %.2f\n", num_operaciones / tiempo);
+    double tiempo = (fin.tv_sec - inicio.tv_sec) + (fin.tv_nsec - inicio.tv_nsec) / 1e9;
+    snprintf(resultado, tam,
+             "CPU Benchmark\n"
+             "Tiempo: %.6f segundos\n"
+             "Operaciones por segundo: %.2f\n",
+             tiempo, num_operaciones / tiempo);
     return 0;
 }
 
 int main(void)
 {
+
+    initscr();
+    start_color();
+    init_pair(1, COLOR_BLACK, COLOR_WHITE);
+    noecho();
+    curs_set(0);
+    keypad(stdscr, TRUE);
     unsigned long long num_operaciones;
-    printf("Bienvenido a Photon Benchmark\n");
-    printf("elige que quieres hacer\n 1. medir cpu\n 2. medir disco\n 3. medir velocidad de memoria\n");
-    int opcion;
-    scanf("%d", &opcion);
-    if (opcion == 1)
-    {
 
-        printf("introduce el numero de operaciones que debera realizar el benchmark\n");
-        scanf("%llu", &num_operaciones);
-        if (num_operaciones > 0)
+    const char * opciones[] = {
+        "1. Medir CPU",
+        "2. Medir disco",
+        "3. Medir memoria",
+        "4. Salir"
+
+    };
+    int num_opciones = sizeof(opciones) / sizeof(opciones[0]);
+    int seleccion = 0;
+
+    while (1)
+    {
+        clear();
+
+        mvprintw(2, 2, "Bienvenido a Photon Benchmark");
+        for (int i = 0; i < num_opciones; i++)
         {
-            medir_cpu(num_operaciones);
-        }
-        else
-        {
-            printf("error \n");
+            if (i == seleccion)
+            {
+                attron(COLOR_PAIR(1));
+                mvprintw(4 + i, 4, "> %s", opciones[i]);
+                attroff(COLOR_PAIR(1));
+            }
+            else
+            {
+                mvprintw(4 + i, 4, "  %s", opciones[i]);
+            }
         }
 
-    }
-    else if (opcion == 2)
-    {
-        medir_disco();
-    }
-    else if (opcion == 3)
-    {
-        medir_memoria();
-    }
-    else
-    {
-        printf("opcion incorrecta\n");
+        refresh();
+
+        int tecla = getch();
+
+        switch (tecla)
+        {
+            case KEY_UP:
+                if (seleccion > 0)
+                {
+                    seleccion--;
+                }
+
+                break;
+            case KEY_DOWN:
+                if (seleccion < num_opciones - 1)
+                {
+                    seleccion++;
+                }
+
+                break;
+            case '\n':
+                clear();
+                mvprintw(2, 2, "Midiendo...");
+                refresh();
+
+                char resultado[256];
+
+                if (seleccion == 0)
+                {
+                    echo();
+                    curs_set(1);
+                    mvprintw(4, 2, "Número de operaciones: ");
+                    mvscanw(4, 25, "%llu", &num_operaciones);
+                    noecho();
+                    curs_set(0);
+
+                    if (num_operaciones > 0)
+                    {
+                        medir_cpu(num_operaciones, resultado, sizeof(resultado));
+                    }
+                    else
+                    {
+                        snprintf(resultado, sizeof(resultado), "Error: número inválido");
+                    }
+                }
+                else if (seleccion == 1)
+                {
+                    medir_disco(resultado, sizeof(resultado));
+                }
+                else if (seleccion == 2)
+                {
+                    medir_memoria(resultado, sizeof(resultado));
+                }
+                else if (seleccion == 3)
+                {
+                    endwin();
+                    return 0;
+                }
+
+                clear();
+                mvprintw(2, 2, "%s", resultado);
+                mvprintw(10, 2, "Presiona una tecla para volver...");
+                refresh();
+                getch();
+                break;
+        }
     }
 
     return 0;

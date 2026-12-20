@@ -59,7 +59,7 @@ muon: muon/src/muon.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/muon
 
 photon: photon/src/photon.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/photon
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/photon -lncurses
 
 tachyon: tachyon/src/tachyon.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/tachyon -lncurses

@@ -6,8 +6,8 @@ int main(void)
     initscr();
     use_default_colors();
     noecho();
-    curs_set(0);          // Ocultar el cursor
-    keypad(stdscr, TRUE); // Habilitar teclas especiales (flechas)
+    curs_set(0);
+    keypad(stdscr, TRUE);
 
     const char * opciones[] = {
         "1. Editar texto con Quark",
@@ -29,10 +29,9 @@ int main(void)
     {
         clear();
 
-        // Título
         mvprintw(2, 2, "BIENVENIDO A ATOMO");
 
-        // Dibujar opciones
+
         for (int i = 0; i < num_opciones; i++)
         {
             if (i == seleccion)
@@ -49,7 +48,6 @@ int main(void)
 
         refresh();
 
-        // Leer tecla
         tecla = getch();
 
         switch (tecla)
