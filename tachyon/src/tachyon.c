@@ -22,142 +22,156 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <ncurses.h>
 
-void leer_gateway()
+void leer_gateway(char *gateway_out, size_t tam)
 {
-    FILE* f = fopen("/proc/net/route", "r");
-    if (f == NULL)
+    FILE *f = fopen("/proc/net/route", "r");
+    if (!f)
     {
-        printf("no se pudo encontrar el archivo\n");
+        snprintf(gateway_out, tam, "Desconocido");
         return;
     }
-    else
+
+    char linea[256];
+    while (fgets(linea, sizeof(linea), f))
     {
-        char linea[256];
-        
-        while (fgets(linea, sizeof(linea), f) != NULL)
+        char interfaz[32], destino[16], gateway_hex[16];
+        if (sscanf(linea, "%31s %15s %15s", interfaz, destino, gateway_hex) == 3)
         {
-            char interfaz[32], destino[16], gateway_hex[16];
-
-            if (sscanf(linea, "%31s %15s %15s", interfaz, destino, gateway_hex) ==
-                3)
+            if (strcmp(destino, "00000000") == 0)
             {
-                if (strcmp(destino, "00000000") == 0)
-                {
-
-                    unsigned int gateway_num;
-                    sscanf(gateway_hex, "%x", &gateway_num);
-                    struct in_addr addr;
-                    addr.s_addr = gateway_num;
-                    printf("Gateway: %s\n", inet_ntoa(addr));
-                }
+                unsigned int gateway_num;
+                sscanf(gateway_hex, "%x", &gateway_num);
+                struct in_addr addr;
+                addr.s_addr = gateway_num;
+                snprintf(gateway_out, tam, "%s", inet_ntoa(addr));
+                fclose(f);
+                return;
             }
         }
     }
+    fclose(f);
+    snprintf(gateway_out, tam, "Desconocido");
 }
 
-void leer_ip()
+void leer_ip(char *ip_out, size_t tam)
 {
-    FILE* f = fopen("/proc/net/fib_trie", "r");
-    if (f == NULL)
+    FILE *f = fopen("/proc/net/fib_trie", "r");
+    if (!f)
     {
-        printf("no se pudo encontrar el archivo\n");
+        snprintf(ip_out, tam, "Desconocida");
         return;
     }
-    else
+
+    char linea[256];
+    int ya_impresa = 0;
+    while (fgets(linea, sizeof(linea), f))
     {
-        char linea[256];
-        
-        int ya_impresa = 0;
-        while (fgets(linea, sizeof(linea), f) != NULL)
+        int a, b, c, d;
+        if (sscanf(linea, "%*[^0-9]%d.%d.%d.%d", &a, &b, &c, &d) == 4)
         {
-            int a, b, c, d;
-            if (sscanf(linea, "%*[^0-9]%d.%d.%d.%d", &a, &b, &c, &d) == 4)
+            if (d == 255 || d == 0 || a == 0 || a == 127)
             {
-                if (d == 255)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                if (d == 0)
-                {
-                    continue;
-                }
-
-                if (a == 0)
-                {
-                    continue;
-                }
-
-                if (a != 127)
-                {
-                    if (!ya_impresa)
-                    {
-                        printf("IP: %d.%d.%d.%d\n", a, b, c, d);
-                        ya_impresa = 1;
-                    }
-                }
+            if (!ya_impresa)
+            {
+                snprintf(ip_out, tam, "%d.%d.%d.%d", a, b, c, d);
+                ya_impresa = 1;
             }
         }
     }
+    fclose(f);
+    if (!ya_impresa)
+    {
+        snprintf(ip_out, tam, "Desconocida");
+    }
 }
 
-void leer_red(unsigned long long* rx, unsigned long long* tx)
+void leer_red(const char *interfaz_deseada, unsigned long long *rx, unsigned long long *tx)
 {
-    FILE* f = fopen("/proc/net/dev", "r");
-    if (f == NULL)
+    FILE *f = fopen("/proc/net/dev", "r");
+    if (!f)
     {
-        printf("error, no hay archivo\n");
         return;
     }
-    else
+
+    char linea[256];
+    while (fgets(linea, sizeof(linea), f))
     {
-        char linea[256];
-        while (fgets(linea, sizeof(linea), f) != NULL)
+        char interfaz[32];
+        unsigned long long rx_bytes, tx_bytes;
+        if (sscanf(linea, " %31[^:]: %llu %*u %*u %*u %*u %*u %*u %*u %llu",
+                   interfaz, &rx_bytes, &tx_bytes) == 3)
         {
-
-            char interfaz[32];
-            unsigned long long rx_bytes, tx_bytes;
-
-            int campos =
-                sscanf(linea, " %31[^:]: %llu %*u %*u %*u %*u %*u %*u %*u %llu",
-                       interfaz, &rx_bytes, &tx_bytes);
-            if (campos == 3 && strcmp(interfaz, "lo") != 0)
+            if (strcmp(interfaz, interfaz_deseada) == 0)
             {
                 *rx = rx_bytes;
                 *tx = tx_bytes;
+                break;
             }
         }
     }
+    fclose(f);
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
+    if (argc < 2)
+    {
+        printf("Uso: %s <interfaz>\n", argv[0]);
+        printf("Ejemplo: %s eth0\n", argv[0]);
+        return 1;
+    }
+
+    const char *interfaz = argv[1];
     unsigned long long rx_viejo, tx_viejo, rx_nuevo, tx_nuevo;
+    char gateway[64], ip[64];
 
-    leer_gateway();
-    leer_ip();
+    initscr();
+    start_color();
+    init_pair(1, COLOR_GREEN, COLOR_BLACK); // RX
+    init_pair(2, COLOR_RED, COLOR_BLACK);   // TX
+    noecho();
+    curs_set(0);
+    nodelay(stdscr, TRUE);
 
-    leer_red(&rx_viejo, &tx_viejo);
+    leer_gateway(gateway, sizeof(gateway));
+    leer_ip(ip, sizeof(ip));
+    leer_red(interfaz, &rx_viejo, &tx_viejo);
 
     while (1)
     {
         sleep(1);
-
-        leer_red(&rx_nuevo, &tx_nuevo);
+        leer_red(interfaz, &rx_nuevo, &tx_nuevo);
 
         double rx_vel = (rx_nuevo - rx_viejo) / 1024.0;
         double tx_vel = (tx_nuevo - tx_viejo) / 1024.0;
 
-        printf("\033[H\033[J");
-        printf("Gateway: 192.168.1.254\n");
-        printf("IP: 192.168.1.85\n");
-        printf("RX: %.2f KB/s\n", rx_vel);
-        printf("TX: %.2f KB/s\n", tx_vel);
+        clear();
+        mvprintw(2, 2, "TACHYON: Monitor de red (%s)", interfaz);
+        mvprintw(4, 2, "Gateway: %s", gateway);
+        mvprintw(5, 2, "IP: %s", ip);
+        attron(COLOR_PAIR(1));
+        mvprintw(7, 2, "RX: %.2f KB/s", rx_vel);
+        attroff(COLOR_PAIR(1));
+        attron(COLOR_PAIR(2));
+        mvprintw(8, 2, "TX: %.2f KB/s", tx_vel);
+        attroff(COLOR_PAIR(2));
+        refresh();
+
+        int ch = getch();
+        if (ch == 'q' || ch == 'Q')
+        {
+            break;
+        }
 
         rx_viejo = rx_nuevo;
         tx_viejo = tx_nuevo;
     }
+    endwin();
 
     return 0;
 }
