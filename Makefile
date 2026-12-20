@@ -32,7 +32,7 @@ QUARK_SRCS = \
 	quark/src/ui/window.c
 
 # El target 'all' compila todo, pero no depende de 'atomo' y 'launcher' a la vez
-all: $(BINDIR) atomo quark neutron electron gluon muon photon tachyon neutrino
+all: $(BINDIR) atomo quark neutron pion gluon muon photon tachyon neutrino
 
 $(BINDIR):
 	@mkdir -p $(BINDIR)
@@ -49,8 +49,8 @@ quark/data/schemas/gschemas.compiled: quark/data/schemas/julio.github.quark.gsch
 neutron: neutron/src/neutrontui.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron $(shell pkg-config --cflags --libs openssl) -lncurses
 
-electron: electron/src/electron.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/electron
+pion: pion/src/pion.c | $(BINDIR)
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/pion
 
 gluon: gluon/src/gluon.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/gluon $(shell pkg-config --cflags --libs openssl)
@@ -62,7 +62,7 @@ photon: photon/src/photon.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/photon
 
 tachyon: tachyon/src/tachyon.c | $(BINDIR)
-	$(CC) $(CFLAGS) $< -o $(BINDIR)/tachyon
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/tachyon -lncurses
 
 neutrino: neutrino/src/neutrino.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutrino
@@ -102,4 +102,4 @@ clean:
 run: atomo
 	./$(BINDIR)/atomo
 
-.PHONY: all clean run install atomo quark neutron electron gluon muon photon tachyon neutrino graviton
+.PHONY: all clean run install atomo quark neutron pion gluon muon photon tachyon neutrino graviton

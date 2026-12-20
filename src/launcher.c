@@ -12,12 +12,12 @@ int main(void)
     const char * opciones[] = {
         "1. Editar texto con Quark",
         "2. Grabar una ISO con Neutron",
-        "3. Buscar texto en archivos con Electron",
-        "4. Verificar el estado de un archivo con gluon",
-        "5. Ver archivos originales desde un binario ",
-        "6. Escanear los paquetes que entran y salen con neutrino",
-        "7. Medir la velocidad del pc con photon",
-        "8. Medir la velocidad de red con tachyon",
+        "3. Buscar texto en archivos con Pion",
+        "4. Verificar el estado de un archivo con Gluon",
+        "5. Ver archivos originales desde un binario con Muon",
+        "6. Escanear los paquetes que entran y salen con Neutrino",
+        "7. Medir la velocidad del pc con Photon",
+        "8. Medir la velocidad de red con Tachyon",
         "9. Reinstalar Atomo con Graviton",
         "10. Salir de Atomo"
     };
@@ -92,7 +92,7 @@ int main(void)
                 scanf("%127s", ruta);
 
                 char comando[256];
-                snprintf(comando, sizeof(comando), "electron %s %s", palabra, ruta);
+                snprintf(comando, sizeof(comando), "pion %s %s", palabra, ruta);
                 system(comando);
             }
             else if (seleccion == 3)

@@ -37,7 +37,7 @@ Cada componente tiene personalidad propia y un trabajo bien definido. Conócelos
 |-------------|-----------|------------|
 | **Átomo** | Launcher | El centro de todo. Una interfaz TUI desde la que accedes y ejecutas el resto de las herramientas. |
 | **Graviton** | Sistema | El ayudante discreto del launcher. Vive dentro de `src/` junto a Átomo. |
-| **Electron** | Búsqueda | Buscador recursivo de texto, inspirado en `grep`. Encuentra lo que buscas en todo un árbol de carpetas. |
+| **Pion** | Búsqueda | Buscador recursivo de texto, inspirado en `grep`. Encuentra lo que buscas en todo un árbol de carpetas. |
 | **Gluon** | Seguridad | Verifica la integridad de tus archivos con hashes SHA-256. Para que nada cambie sin que lo sepas. |
 | **Muon** | Desarrollo | Desensamblador x86 para analizar instrucciones de código máquina y ver qué hay debajo del capó. |
 | **Neutrino** | Redes | Sniffer de red para capturar y analizar paquetes de forma básica. |
@@ -62,7 +62,7 @@ Así se organiza el repositorio:
 ATOMO/
 ├── bin/                # Binarios compilados (ignorados por Git)
 ├── src/                # Código fuente de Átomo y Graviton
-├── electron/           # Buscador recursivo de texto
+├── pion/               # Buscador recursivo de texto
 ├── gluon/              # Verificador de hashes SHA-256
 ├── muon/               # Desensamblador x86
 ├── neutrino/           # Sniffer de red
@@ -140,7 +140,7 @@ No hace falta reconstruir todo si solo quieres una pieza:
  
 ```bash
 make atomo
-make electron
+make pion
 make gluon
 make muon
 make neutrino
