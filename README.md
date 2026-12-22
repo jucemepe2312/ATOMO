@@ -1,142 +1,159 @@
 # Atomo
- 
-**Pequeñas partículas, grandes herramientas.**
 
+**Small particles, big tools.**
 
+Atomo is an ecosystem of system tools for GNU/Linux, written mainly in C and inspired by particle physics. The idea is simple: light, fast, honest utilities that give you real control over your system without dragging in heavy frameworks nobody asked for.
 
+Each tool lives on its own, but they all share one architecture, a master Makefile and a global installer. From searching text in your files or spying on your network traffic to editing code or disassembling x86 instructions, you'll find small pieces here that do one thing well.
 
-Átomo es un ecosistema de herramientas de sistema para GNU/Linux, escrito principalmente en C e inspirado en la física de partículas. La idea es sencilla: utilidades ligeras, rápidas y honestas, que te den control real sobre tu sistema sin arrastrar frameworks pesados que nadie pidió.
-
-<img width="1911" height="1040" alt="Screenshot" src="https://github.com/user-attachments/assets/0594f5d8-8c97-4da7-813c-6343866fdefc" />
-  
-Cada herramienta vive por su cuenta, pero todas comparten una misma arquitectura, un Makefile maestro y un instalador global. Desde buscar texto en tus archivos o espiar el tráfico de tu red, hasta editar código o desensamblar instrucciones x86, aquí encontrarás piezas pequeñas que hacen bien una sola cosa.
- 
 ---
- 
-## Tabla de contenidos
- 
-- [El ecosistema](#el-ecosistema)
-- [Una herramienta, una partícula](#una-herramienta-una-partícula)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Requisitos](#requisitos)
-- [Compilación](#compilación)
-- [Instalación](#instalación)
-- [Filosofía de desarrollo](#filosofía-de-desarrollo)
-- [Seguridad y permisos](#seguridad-y-permisos)
-- [Contribuciones](#contribuciones)
-- [Licencia](#licencia)
-- [Autor](#autor)
+
+## Table of contents
+
+- [The ecosystem](#the-ecosystem)
+- [One tool, one particle](#one-tool-one-particle)
+- [Screenshots](#screenshots)
+- [Project structure](#project-structure)
+- [Requirements](#requirements)
+- [Building](#building)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Technical details](#technical-details)
+- [Development philosophy](#development-philosophy)
+- [Security and permissions](#security-and-permissions)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+
 ---
- 
-## El ecosistema
- 
-Cada componente tiene personalidad propia y un trabajo bien definido. Conócelos:
- 
-| Herramienta | Categoría | ¿Qué hace? |
-|-------------|-----------|------------|
-| **Átomo** | Launcher | El centro de todo. Una interfaz TUI desde la que accedes y ejecutas el resto de las herramientas. |
-| **Graviton** | Sistema | El ayudante discreto del launcher. Vive dentro de `src/` junto a Átomo. |
-| **Pion** | Búsqueda | Buscador recursivo de texto, inspirado en `grep`. Encuentra lo que buscas en todo un árbol de carpetas. |
-| **Gluon** | Seguridad | Verifica la integridad de tus archivos con hashes SHA-256. Para que nada cambie sin que lo sepas. |
-| **Muon** | Desarrollo | Desensamblador x86 para analizar instrucciones de código máquina y ver qué hay debajo del capó. |
-| **Neutrino** | Redes | Sniffer de red para capturar y analizar paquetes de forma básica. |
-| **Neutron** | Almacenamiento | Graba imágenes ISO en dispositivos de almacenamiento extraíbles. |
-| **Photon** | Rendimiento | Benchmark para medir la velocidad de tu procesador y de tu disco. |
-| **Quark** | Desarrollo | Editor de texto ligero basado en GTK4, pensado para programar y editar archivos con comodidad. |
-| **Tachyon** | Redes | Monitor de tráfico de red en tiempo real. |
- 
+
+## The ecosystem
+
+Each component has its own personality and a well-defined job. Meet them:
+
+| Tool | Category | What it does |
+|------|----------|--------------|
+| **Atomo** | Launcher | The center of it all. A TUI from which you access and run the other tools. |
+| **Graviton** | System | The launcher's quiet helper. Rebuilds and updates Atomo from a local clone. |
+| **Pion** | Search | Recursive text search, inspired by `grep`. Finds what you're looking for across a whole directory tree. |
+| **Gluon** | Security | Checks file integrity with SHA-256 hashes, so nothing changes without you knowing. |
+| **Muon** | Development | x86 disassembler for analyzing machine code and seeing what's under the hood. |
+| **Neutrino** | Networking | Network sniffer for basic packet capture and analysis. |
+| **Neutron** | Storage | Writes ISO images to removable storage devices. |
+| **Photon** | Performance | Benchmark for CPU and disk speed. |
+| **Quark** | Development | Lightweight GTK4 text editor, built for comfortable programming and file editing. |
+| **Tachyon** | Networking | Real-time network traffic monitor. |
+
 ---
- 
-## Una herramienta, una partícula
- 
-Los nombres no son casualidad. Cada herramienta representa una partícula distinta de un mismo universo: piezas independientes, pequeñas y con un propósito claro, que juntas forman algo más grande. Si conoces un poco de física, seguro que le encontrarás sentido a cada nombre; y si no, también funciona.
- 
+
+## One tool, one particle
+
+The names are no accident. Each tool stands for a different particle of the same universe: independent, small pieces with a clear purpose that together form something bigger. If you know some physics, you'll see the logic behind each name. If you don't, it works anyway.
+
 ---
- 
-## Estructura del proyecto
- 
-Así se organiza el repositorio:
- 
+
+## Screenshots
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/0594f5d8-8c97-4da7-813c-6343866fdefc" alt="Atomo main screenshot" width="100%">
+</p>
+
+Screenshots of other tools (Quark, Photon, Tachyon and others) can be added here.
+
+---
+
+## Project structure
+
+This is how the repository is organized:
+
 ```text
 ATOMO/
-├── bin/                # Binarios compilados (ignorados por Git)
-├── src/                # Código fuente de Átomo y Graviton
-├── pion/               # Buscador recursivo de texto
-├── gluon/              # Verificador de hashes SHA-256
-├── muon/               # Desensamblador x86
-├── neutrino/           # Sniffer de red
-├── neutron/            # Grabador de imágenes ISO
-├── photon/             # Benchmark de CPU y disco
-├── quark/              # Editor de texto GTK4
-├── tachyon/            # Monitor de tráfico de red
-├── .gitignore          # Archivos y directorios ignorados
-├── install.sh          # Instalador global
-├── Makefile            # Sistema de compilación maestro
-└── README.md           # Este documento
+├── bin/                # Compiled binaries (ignored by Git)
+├── src/                # Atomo launcher source
+├── graviton/           # Rebuild and update helper
+├── pion/               # Recursive text search
+├── gluon/              # SHA-256 hash verifier
+├── muon/               # x86 disassembler
+├── neutrino/           # Network sniffer
+├── neutron/            # ISO image writer
+├── photon/             # CPU and disk benchmark
+├── quark/              # GTK4 text editor
+├── tachyon/            # Network traffic monitor
+├── packaging/aur/      # PKGBUILD and .SRCINFO
+├── docs/               # Project website
+├── .gitignore          # Ignored files and directories
+├── install.sh          # Global installer
+├── Makefile            # Master build system
+└── README.md           # This document
 ```
- 
+
 ---
- 
-## Requisitos
- 
-Átomo está pensado para sistemas GNU/Linux modernos. Antes de compilar, asegúrate de tener a mano:
- 
+
+## Requirements
+
+Atomo targets modern GNU/Linux systems. Before building, make sure you have:
+
 - Linux
-- GCC o Clang
+- GCC or Clang
 - GNU Make
 - pkg-config
-- GTK4 (para Quark)
-- GtkSourceView 5 (para Quark, si está habilitado)
-- OpenSSL (para Gluon)
-- ncurses (para las herramientas con interfaz TUI)
-### Instalar las dependencias
- 
+- Git
+- GTK4 (for Quark)
+- GtkSourceView 5 (for Quark)
+- VTE for GTK4 (for Quark's Fermion terminal)
+- libadwaita (optional, used by Quark if present at build time)
+- OpenSSL (for Gluon and Neutron)
+- ncurses (for the TUI tools)
+
+### Installing the dependencies
+
 **Arch Linux / Manjaro**
- 
+
 ```bash
-sudo pacman -S base-devel gtk4 gtksourceview5 openssl ncurses pkgconf
+sudo pacman -S base-devel git gtk4 gtksourceview5 vte4 libadwaita openssl ncurses pkgconf
 ```
- 
+
 **Debian / Ubuntu**
- 
+
 ```bash
 sudo apt update
- 
+
 sudo apt install \
     build-essential \
-    make \
+    git \
     pkg-config \
     libgtk-4-dev \
     libgtksourceview-5-dev \
+    libvte-2.91-gtk4-dev \
+    libadwaita-1-dev \
     libssl-dev \
     libncurses-dev
 ```
- 
+
 ---
- 
-## Compilación
- 
-Átomo usa un Makefile maestro en la raíz del repositorio. Con él puedes compilar todo de una sola vez o elegir solo las herramientas que te interesen.
- 
-### 1. Clona el repositorio
- 
+
+## Building
+
+Atomo uses a master Makefile at the root of the repository. You can build everything at once or only the tools you want.
+
+### 1. Clone the repository
+
 ```bash
 git clone https://github.com/jucemepe2312/ATOMO.git
 cd ATOMO
 ```
- 
-### 2. Compila todo el ecosistema
- 
+
+### 2. Build the whole ecosystem
+
 ```bash
 make
 ```
- 
-Los ejecutables quedarán en el directorio `bin/`.
- 
-### 3. O compila solo lo que necesitas
- 
-No hace falta reconstruir todo si solo quieres una pieza:
- 
+
+Executables are placed in `bin/`.
+
+### 3. Or build only what you need
+
 ```bash
 make atomo
 make pion
@@ -147,106 +164,169 @@ make neutron
 make photon
 make quark
 make tachyon
+make graviton
 ```
- 
-> **Nota:** los objetivos disponibles dependen de las reglas definidas en el Makefile.
- 
-### 4. Limpia cuando quieras empezar de cero
- 
-Para borrar los binarios y los archivos temporales de compilación:
- 
+
+> **Note:** `make` does not build Graviton. Build it with `make graviton`.
+
+### 4. Clean when you want to start over
+
 ```bash
 make clean
 ```
- 
+
 ---
- 
-## Instalación
- 
-Átomo incluye un instalador global que copia los ejecutables compilados a `/usr/local/bin/`, para que puedas usarlos desde cualquier terminal.
- 
-Primero compila el proyecto:
- 
+
+## Installation
+
+There are three ways to install Atomo.
+
+### From source
+
 ```bash
 make
+sudo make install
 ```
- 
-Después ejecuta el instalador:
- 
+
+This installs the binaries to `/usr/local/bin`, Quark's resources to `/usr/local/share/atomo`, its desktop entry to `/usr/local/share/applications`, and its GSettings schema to `/usr/share/glib-2.0/schemas`.
+
+The repository also includes `install.sh` (`sudo ./install.sh`), which rebuilds and installs the binaries, Quark's resources and the schema.
+
+### From the local PKGBUILD (Arch Linux)
+
+The package files are in `packaging/aur/`. Run `makepkg` as a regular user:
+
 ```bash
-chmod +x install.sh
-sudo ./install.sh
+git clone https://github.com/jucemepe2312/ATOMO.git
+cd ATOMO/packaging/aur
+makepkg -si
 ```
- 
-Listo. Mientras `/usr/local/bin/` esté en tu variable `PATH`, podrás llamar a cada herramienta directamente por su nombre.
- 
+
+The package is named `atomo`. It installs binaries to `/usr/bin` and Quark's resources to `/usr/share/atomo`.
+
+> **Note:** the `PKGBUILD` fetches the source from GitHub. Uncommitted or unpushed local changes are not included.
+
+### From the AUR
+
+AUR account registration is temporarily closed for security reasons, so `atomo` has not been published there yet. It will be once registration reopens. Until then, use the local `PKGBUILD` in `packaging/aur/`.
+
 ---
- 
-## Filosofía de desarrollo
- 
-Átomo se construye alrededor de cinco ideas que guían cada decisión técnica.
- 
-### 1. C como lenguaje principal
- 
-C da rendimiento, control total de la memoria y una conexión directa con el sistema operativo. Es el lenguaje con el que mejor se entiende lo que ocurre en la máquina, y por eso es el corazón del proyecto.
- 
-### 2. Bajo nivel, siempre que tenga sentido
- 
-Cuando es apropiado, se prefieren las interfaces nativas de Linux y los mecanismos POSIX:
- 
-- `read()` y `write()`
-- `fork()` y `exec()`
-- `pipe()` y descriptores de archivo
-- `/proc` y `/sys`
-- Interfaces POSIX y llamadas al sistema
-### 3. Modularidad
- 
-Cada herramienta tiene una responsabilidad concreta. Se pueden compilar, ejecutar y mantener de forma independiente, sin enredos entre componentes.
- 
-### 4. Ligereza y eficiencia
- 
-Menos memoria, menos tiempo de ejecución y menos dependencias externas, sin renunciar a la funcionalidad. Si algo se puede hacer simple, se hace simple.
- 
-### 5. Privacidad
- 
-Aquí no hay cuentas, ni servicios en la nube, ni telemetría. Las herramientas funcionan de forma local, salvo aquellas que por su propia naturaleza necesitan hablar con la red.
- 
+
+## Usage
+
+Start the launcher:
+
+```bash
+atomo
+```
+
+Use the arrow keys and Enter to run the other tools. The launcher menu is currently in Spanish.
+
+Each tool can also be run directly:
+
+| Tool | Command | Notes |
+|------|---------|-------|
+| Atomo | `atomo` | Launcher |
+| Quark | `quark file.c` | Opens a file in the editor |
+| Neutron | `sudo neutron` | Requires root |
+| Neutrino | `sudo neutrino` | Requires root or `CAP_NET_RAW` |
+| Pion | `pion . word` | Directory first, then the word. Use `pion -i . word` to ignore case |
+| Gluon | `gluon file` | Prints the SHA-256 hash |
+| Gluon | `gluon file hash` | Verifies the file against a hash |
+| Muon | `muon binary` | x86 disassembly |
+| Photon | `photon` | CPU and disk benchmark |
+| Tachyon | `tachyon interface` | For example, `tachyon eth0`. List interfaces with `ip link` |
+| Graviton | `./bin/graviton` | Run from the repository after `make graviton` |
+
+> **Warning:** Graviton works on `~/ATOMO`. Its update option runs `git reset --hard origin/main`, which discards uncommitted changes and local commits on the current branch.
+
 ---
- 
-## Seguridad y permisos
- 
-Algunas herramientas tocan recursos delicados del sistema y pueden necesitar permisos especiales:
- 
-| Herramienta | A tener en cuenta |
-|-------------|-------------------|
-| **Neutrino** | Puede requerir privilegios elevados o capacidades especiales para capturar paquetes de red. |
-| **Neutron** | Necesita permisos de escritura sobre el dispositivo de almacenamiento de destino. |
-| **Tachyon** | Consulta interfaces y estadísticas de red del sistema. |
- 
-> **Importante:** ejecuta cada herramienta únicamente con los permisos que necesita. Y antes de escribir en cualquier dispositivo, revisa dos veces que elegiste el correcto. Una ISO grabada en el disco equivocado no tiene vuelta atrás.
- 
+
+## Technical details
+
+- **Language:** plain C, with a preference for POSIX and native Linux interfaces.
+- **System interfaces:** `read`/`write` for I/O, `fork`/`exec` and `pipe` for processes and communication, `/proc` and `/sys` for system information. Tachyon reads from `/proc/net`; Neutron detects removable drives through `/sys/block`.
+- **TUI:** built with ncurses (Atomo, Graviton, Neutron, Photon, Tachyon).
+- **GUI:** GTK4 with GtkSourceView 5, used only by Quark. Fermion is built on VTE.
+- **Cryptography:** OpenSSL for SHA-256 in Gluon and Neutron.
+- **Networking:** Neutrino captures with an `AF_PACKET` raw socket and parses IPv4 TCP and UDP traffic.
+
 ---
- 
-## Contribuciones
- 
-Las contribuciones son muy bienvenidas, sea para mejorar una herramienta, corregir un error o proponer un componente nuevo. Para colaborar:
- 
-1. Haz un **fork** del repositorio.
-2. Crea una **rama** para tus cambios.
-3. Implementa tus modificaciones y pruébalas.
-4. Envía un **Pull Request** con una descripción clara de lo que hiciste y por qué.
-Te pedimos que respetes el espíritu del proyecto: código eficiente, modular, legible y con dependencias bien justificadas.
- 
+
+## Development philosophy
+
+Atomo is built around five ideas that guide every technical decision.
+
+### 1. C as the main language
+
+C gives performance, full control over memory and a direct connection to the operating system. It is the language that best shows what happens inside the machine, which is why it is the heart of the project.
+
+### 2. Low level, whenever it makes sense
+
+Where appropriate, native Linux interfaces and POSIX mechanisms are preferred:
+
+- `read()` and `write()`
+- `fork()` and `exec()`
+- `pipe()` and file descriptors
+- `/proc` and `/sys`
+- POSIX interfaces and system calls
+
+### 3. Modularity
+
+Each tool has one concrete responsibility. They can be built, run and maintained independently, with no tangles between components.
+
+### 4. Lightness and efficiency
+
+Less memory, less runtime and fewer external dependencies, without giving up functionality. If something can be done simply, it is done simply.
+
+### 5. Privacy
+
+No accounts, no cloud services, no telemetry. The tools run locally, except those that by their nature need to talk to the network.
+
 ---
- 
-## Licencia
- 
-Cada componente del ecosistema puede tener su propia licencia. Consulta los archivos `LICENSE` de cada subcarpeta para conocer las condiciones de uso, modificación y distribución.
- 
+
+## Security and permissions
+
+Some tools touch sensitive system resources and may need special permissions:
+
+| Tool | Keep in mind |
+|------|--------------|
+| **Neutrino** | May require elevated privileges or special capabilities to capture network packets. |
+| **Neutron** | Needs write access to the target storage device. |
+| **Tachyon** | Reads network interfaces and statistics from the system. |
+
+> **Important:** run each tool only with the permissions it needs. Before writing to any device, check twice that you picked the right one. An ISO written to the wrong disk cannot be undone.
+
 ---
- 
-## Autor
- 
-Hecho con cariño y mucho C por [jucemepe2312](https://github.com/jucemepe2312).
- 
-**Átomo: pequeñas partículas, grandes herramientas.**
+
+## Roadmap
+
+- **Kaon:** metadata verifier.
+- **Neutrino:** BPF filters.
+
+---
+
+## Contributing
+
+Contributions are very welcome, whether to improve a tool, fix a bug or propose a new component. To contribute:
+
+1. **Fork** the repository.
+2. Create a **branch** for your changes.
+3. Implement and test your changes.
+4. Send a **Pull Request** with a clear description of what you did and why.
+
+Please respect the spirit of the project: efficient, modular, readable code with well-justified dependencies.
+
+---
+
+## License
+
+Each component of the ecosystem may have its own license. Check the `LICENSE` file in each subfolder for the terms of use, modification and distribution.
+
+---
+
+## Author
+
+Made with care and a lot of C by [jucemepe2312](https://github.com/jucemepe2312).
+
+**Atomo: small particles, big tools.**
