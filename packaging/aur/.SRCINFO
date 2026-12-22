@@ -1,0 +1,18 @@
+pkgbase = atomo
+	pkgdesc = Ecosistema de herramientas de sistema en C inspiradas en la física de partículas
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/jucemepe2312/ATOMO
+	arch = x86_64
+	arch = aarch64
+	license = GPL-3.0-or-later
+	makedepends = git
+	makedepends = base-devel
+	depends = gtk4
+	depends = gtksourceview5
+	depends = openssl
+	depends = ncurses
+	source = git+https://github.com/jucemepe2312/ATOMO.git
+	sha256sums = SKIP
+
+pkgname = atomo

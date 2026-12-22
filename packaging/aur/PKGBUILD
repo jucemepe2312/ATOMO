@@ -1,0 +1,24 @@
+# PKGBUILD para Átomo
+pkgname=atomo
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Ecosistema de herramientas de sistema en C inspiradas en la física de partículas"
+arch=('x86_64' 'aarch64')
+url="https://github.com/jucemepe2312/ATOMO"
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'gtksourceview5' 'openssl' 'ncurses')
+makedepends=('git' 'base-devel')
+source=("git+https://github.com/jucemepe2312/ATOMO.git")
+sha256sums=('SKIP')
+
+build() {
+    cd "$srcdir/ATOMO"
+    make
+}
+
+package() {
+    cd "$srcdir/ATOMO"
+    # El Makefile tiene un target install que copia los binarios a /usr/local/bin
+    # y los recursos de Quark a /usr/local/share/atomo
+    make DESTDIR="$pkgdir" PREFIX=/usr install
+}
