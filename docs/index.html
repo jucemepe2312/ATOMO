@@ -91,7 +91,7 @@
         <aside class="hero-aside" aria-label="Resumen rápido del ecosistema">
           <div class="expressive-stat-strip">
             <div class="stat-pill-card">
-              <span class="stat-value">10</span>
+              <span class="stat-value">11</span>
               <span class="stat-label">Partículas</span>
             </div>
             <div class="stat-pill-card">
@@ -214,7 +214,7 @@
             </div>
           </article>
 
-          <!-- Electron -->
+          <!-- Pion -->
           <article class="particle-card" data-category="desarrollo">
             <div>
               <div class="particle-top">
@@ -223,7 +223,7 @@
                 </div>
                 <span class="category-badge">Búsqueda</span>
               </div>
-              <h3 class="particle-name">Electron</h3>
+              <h3 class="particle-name">Pion</h3>
               <p class="particle-desc">
                 Buscador recursivo de texto inspirado en <code>grep</code>. Encuentra coincidencias rápidamente en todo un árbol de carpetas.
               </p>
@@ -233,9 +233,9 @@
                 <span class="tag-chip">CLI</span>
                 <span class="tag-chip">Recursivo</span>
               </div>
-              <button type="button" class="make-copy-btn" data-copy="make electron" aria-label="Copiar comando make electron">
+              <button type="button" class="make-copy-btn" data-copy="make pion" aria-label="Copiar comando make pion">
                 <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
-                make electron
+                make pion
               </button>
             </div>
           </article>
@@ -262,6 +262,32 @@
               <button type="button" class="make-copy-btn" data-copy="make gluon" aria-label="Copiar comando make gluon">
                 <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
                 make gluon
+              </button>
+            </div>
+          </article>
+
+          <!-- Kaon -->
+          <article class="particle-card" data-category="sistema">
+            <div>
+              <div class="particle-top">
+                <div class="shape-badge shape-squircle">
+                  <span class="material-symbols-rounded" aria-hidden="true">info</span>
+                </div>
+                <span class="category-badge">Sistema</span>
+              </div>
+              <h3 class="particle-name">Kaon</h3>
+              <p class="particle-desc">
+                Inspector de metadatos: muestra tipo, tamaño, permisos, propietario, fecha de modificación e inodo de un archivo o directorio.
+              </p>
+            </div>
+            <div class="particle-meta">
+              <div class="particle-tags">
+                <span class="tag-chip">Metadatos</span>
+                <span class="tag-chip">CLI</span>
+              </div>
+              <button type="button" class="make-copy-btn" data-copy="make kaon" aria-label="Copiar comando make kaon">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make kaon
               </button>
             </div>
           </article>
@@ -407,7 +433,7 @@
               </div>
               <h3 class="particle-name">Graviton</h3>
               <p class="particle-desc">
-                El ayudante discreto del launcher. Vive dentro de <code>src/</code> junto a Átomo para coordinar tareas internas del entorno.
+                El ayudante discreto del launcher. Recompila y actualiza Átomo desde un clon local del repositorio.
               </p>
             </div>
             <div class="particle-meta">
@@ -415,7 +441,10 @@
                 <span class="tag-chip">src/graviton.c</span>
                 <span class="tag-chip">Core</span>
               </div>
-              <span class="tag-chip">Integrado en src/</span>
+              <button type="button" class="make-copy-btn" data-copy="make graviton" aria-label="Copiar comando make graviton">
+                <span class="material-symbols-rounded" style="font-size:15px" aria-hidden="true">content_copy</span>
+                make graviton
+              </button>
             </div>
           </article>
         </div>
@@ -488,14 +517,17 @@
           <pre class="tree-box"><code>ATOMO/
 ├── bin/        # Binarios compilados
 ├── src/        # Átomo y Graviton
-├── electron/   # Buscador recursivo de texto
+├── graviton/   # Documentación de Graviton
+├── pion/       # Buscador recursivo de texto
 ├── gluon/      # Verificador SHA-256
+├── kaon/       # Inspector de metadatos
 ├── muon/       # Desensamblador x86
 ├── neutrino/   # Sniffer de red
 ├── neutron/    # Grabador de imágenes ISO
 ├── photon/     # Benchmark de CPU y disco
 ├── quark/      # Editor de texto GTK4
 ├── tachyon/    # Monitor de tráfico de red
+├── packaging/  # PKGBUILD para Arch
 ├── docs/       # Sitio web en GitHub Pages
 ├── install.sh  # Instalador global
 └── Makefile    # Sistema de compilación</code></pre>
@@ -523,7 +555,7 @@
           </span>
           <h2 class="section-title">De cero a binario en dos pasos</h2>
           <p class="section-desc">
-            Necesitas Linux, GCC o Clang, GNU Make, <code>pkg-config</code>, GTK4, GtkSourceView 5, OpenSSL y ncurses (este último solo para el launcher Átomo).
+            Necesitas Linux, GCC o Clang, GNU Make, <code>pkg-config</code>, GTK4, GtkSourceView 5, VTE para GTK4, OpenSSL y ncurses.
           </p>
 
           <div class="install-grid">
@@ -542,18 +574,19 @@
 
               <div class="tab-panel" data-distro-panel="arch">
                 <div class="code-block-wrap">
-                  <button type="button" class="code-copy-float" data-copy="sudo pacman -S base-devel gtk4 gtksourceview5 openssl ncurses pkgconf">Copiar</button>
-                  <pre><code>sudo pacman -S base-devel gtk4 gtksourceview5 openssl ncurses pkgconf</code></pre>
+                  <button type="button" class="code-copy-float" data-copy="sudo pacman -S base-devel git gtk4 gtksourceview5 vte4 openssl ncurses pkgconf">Copiar</button>
+                  <pre><code>sudo pacman -S base-devel git gtk4 gtksourceview5 vte4 openssl ncurses pkgconf</code></pre>
                 </div>
               </div>
 
               <div class="tab-panel" data-distro-panel="debian" hidden>
                 <div class="code-block-wrap">
-                  <button type="button" class="code-copy-float" data-copy="sudo apt update && sudo apt install build-essential make pkg-config libgtk-4-dev libgtksourceview-5-dev libssl-dev libncurses-dev">Copiar</button>
+                  <button type="button" class="code-copy-float" data-copy="sudo apt update && sudo apt install build-essential git pkg-config libgtk-4-dev libgtksourceview-5-dev libvte-2.91-gtk4-dev libssl-dev libncurses-dev">Copiar</button>
                   <pre><code>sudo apt update
 sudo apt install \
-  build-essential make pkg-config \
+  build-essential git pkg-config \
   libgtk-4-dev libgtksourceview-5-dev \
+  libvte-2.91-gtk4-dev \
   libssl-dev libncurses-dev</code></pre>
                 </div>
               </div>

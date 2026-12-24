@@ -31,8 +31,8 @@ QUARK_SRCS = \
 	quark/src/ui/search_panel.c \
 	quark/src/ui/window.c
 
-# El target 'all' compila todo, pero no depende de 'atomo' y 'launcher' a la vez
-all: $(BINDIR) atomo quark neutron pion gluon muon photon tachyon neutrino
+
+all: $(BINDIR) atomo quark neutron pion gluon muon photon tachyon neutrino kaon
 
 $(BINDIR):
 	@mkdir -p $(BINDIR)
