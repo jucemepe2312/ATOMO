@@ -132,7 +132,6 @@ int main(void)
 
                         system("git clone https://github.com/jucemepe2312/ATOMO.git ~/ATOMO");
                     }
-                    system("make -C ~/ATOMO");
                     system("sudo make -C ~/ATOMO install");
                     printf("\nPresiona Enter para continuar...");
                     getchar();
@@ -140,7 +139,7 @@ int main(void)
                 }
                 else if (seleccion == 3)
                 {
-                    printf("saliendo de graviton\n");
+                    printf("\nsaliendo de graviton\n");
                     return 0;
                 }
                 initscr();

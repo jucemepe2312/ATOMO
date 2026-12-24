@@ -200,7 +200,7 @@ int main(void)
                 {
                     echo();
                     curs_set(1);
-                    mvprintw(4, 2, "Número de operaciones: ");
+                    mvprintw(4, 2, "Numero de operaciones: ");
                     mvscanw(4, 25, "%llu", &num_operaciones);
                     noecho();
                     curs_set(0);
@@ -211,7 +211,7 @@ int main(void)
                     }
                     else
                     {
-                        snprintf(resultado, sizeof(resultado), "Error: número inválido");
+                        snprintf(resultado, sizeof(resultado), "Error: numero invalido");
                     }
                 }
                 else if (seleccion == 1)
