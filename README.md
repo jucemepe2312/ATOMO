@@ -38,6 +38,7 @@ Each component has its own personality and a well-defined job. Meet them:
 | **Graviton** | System | The launcher's quiet helper. Rebuilds and updates Atomo from a local clone. |
 | **Pion** | Search | Recursive text search, inspired by `grep`. Finds what you're looking for across a whole directory tree. |
 | **Gluon** | Security | Checks file integrity with SHA-256 hashes, so nothing changes without you knowing. |
+| **Kaon** | System | Metadata inspector: type, size, permissions, ownership, modification time and inode. |
 | **Muon** | Development | x86 disassembler for analyzing machine code and seeing what's under the hood. |
 | **Neutrino** | Networking | Network sniffer for basic packet capture and analysis. |
 | **Neutron** | Storage | Writes ISO images to removable storage devices. |
@@ -74,6 +75,7 @@ ATOMO/
 ├── graviton/           # Rebuild and update helper
 ├── pion/               # Recursive text search
 ├── gluon/              # SHA-256 hash verifier
+├── kaon/               # File metadata inspector
 ├── muon/               # x86 disassembler
 ├── neutrino/           # Network sniffer
 ├── neutron/            # ISO image writer
@@ -158,6 +160,7 @@ Executables are placed in `bin/`.
 make atomo
 make pion
 make gluon
+make kaon
 make muon
 make neutrino
 make neutron
@@ -233,6 +236,7 @@ Each tool can also be run directly:
 | Pion | `pion . word` | Directory first, then the word. Use `pion -i . word` to ignore case |
 | Gluon | `gluon file` | Prints the SHA-256 hash |
 | Gluon | `gluon file hash` | Verifies the file against a hash |
+| Kaon | `kaon path` | Shows a file's or directory's metadata |
 | Muon | `muon binary` | x86 disassembly |
 | Photon | `photon` | CPU and disk benchmark |
 | Tachyon | `tachyon interface` | For example, `tachyon eth0`. List interfaces with `ip link` |
@@ -245,7 +249,7 @@ Each tool can also be run directly:
 ## Technical details
 
 - **Language:** plain C, with a preference for POSIX and native Linux interfaces.
-- **System interfaces:** `read`/`write` for I/O, `fork`/`exec` and `pipe` for processes and communication, `/proc` and `/sys` for system information. Tachyon reads from `/proc/net`; Neutron detects removable drives through `/sys/block`.
+- **System interfaces:** `read`/`write` for I/O, `stat` for file metadata (Kaon), `fork`/`exec` and `pipe` for processes and communication, `/proc` and `/sys` for system information. Tachyon reads from `/proc/net`; Neutron detects removable drives through `/sys/block`.
 - **TUI:** built with ncurses (Atomo, Graviton, Neutron, Photon, Tachyon).
 - **GUI:** GTK4 with GtkSourceView 5, used only by Quark. Fermion is built on VTE.
 - **Cryptography:** OpenSSL for SHA-256 in Gluon and Neutron.
@@ -301,7 +305,6 @@ Some tools touch sensitive system resources and may need special permissions:
 
 ## Roadmap
 
-- **Kaon:** metadata verifier.
 - **Neutrino:** BPF filters.
 
 ---

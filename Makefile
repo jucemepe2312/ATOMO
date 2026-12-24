@@ -69,6 +69,9 @@ neutrino: neutrino/src/neutrino.c | $(BINDIR)
 
 graviton: src/graviton.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/graviton
+	
+kaon: kaon/src/kaon.c | $(BINDIR)
+	$(CC) $(CFLAGS) $< -o $(BINDIR)/kaon
 
 
 # --- Instalación ---
@@ -102,4 +105,4 @@ clean:
 run: atomo
 	./$(BINDIR)/atomo
 
-.PHONY: all clean run install atomo quark neutron pion gluon muon photon tachyon neutrino graviton
+.PHONY: all clean run install atomo quark neutron pion gluon muon photon tachyon neutrino graviton kaon
