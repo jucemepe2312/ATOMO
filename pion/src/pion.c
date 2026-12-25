@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <ctype.h>
 
 void buscar_en_archivo_indiscriminado(const char* ruta, const char* aguja)
 {
@@ -34,25 +35,39 @@ void buscar_en_archivo_indiscriminado(const char* ruta, const char* aguja)
 
 void buscar_en_archivo(const char* ruta, const char* aguja)
 {
-
     FILE* f = fopen(ruta, "r");
     if (f == NULL)
     {
         return;
     }
 
+    char buffer[512];
+    size_t leidos = fread(buffer, 1, sizeof(buffer), f);
+    int no_imprimibles = 0;
+    for (size_t i = 0; i < leidos; i++)
+    {
+        if (!isprint((unsigned char) buffer[i]) && !isspace((unsigned char) buffer[i]))
+        {
+            no_imprimibles++;
+        }
+    }
+
+    if (leidos > 0 && (no_imprimibles * 100 / leidos) > 10)
+    {
+        fclose(f);
+        return;
+    }
+
+    fseek(f, 0, SEEK_SET);
+
     char linea[4096];
     int num_linea = 1;
-
     while (fgets(linea, sizeof(linea), f) != NULL)
     {
-
         if (strstr(linea, aguja) != NULL)
         {
-
             printf("%s\nlinea: %d \n%s\n", ruta, num_linea, linea);
         }
-
         num_linea++;
     }
 
