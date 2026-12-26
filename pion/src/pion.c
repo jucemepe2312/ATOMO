@@ -5,76 +5,165 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <ctype.h>
+#include <fcntl.h>
+#include <stdbool.h>
+
+#include "pion.h"
+
 
 void buscar_en_archivo_indiscriminado(const char* ruta, const char* aguja)
 {
-
-    FILE* f = fopen(ruta, "r");
-    if (f == NULL)
+    int fd = open(ruta, O_RDONLY);
+    if (fd < 0)
     {
         return;
     }
 
-    char linea[4096];
+    char buffer[65536];
+    char resto[64] = {0};
+    ssize_t n;
     int num_linea = 1;
+    size_t len_aguja = strlen(aguja);
 
-    while (fgets(linea, sizeof(linea), f) != NULL)
+    while ((n = read(fd, buffer, sizeof(buffer) - 1)) > 0)
     {
-
-        if (strcasestr(linea, aguja) != NULL)
+        size_t len_resto = strlen(resto);
+        if (len_resto > 0 && n + len_resto < sizeof(buffer))
         {
+            memmove(buffer + len_resto, buffer, n);
+            memcpy(buffer, resto, len_resto);
+            n += len_resto;
+        }
+        buffer[n] = '\0';
 
-            printf("%s\nlinea: %d \n%s\n", ruta, num_linea, linea);
+        char *pos = strcasestr(buffer, aguja);
+        if (pos != NULL)
+        {
+            int lineas_hasta_pos = 0;
+            for (char *p = buffer; p < pos; p++)
+            {
+                if (*p == '\n')
+                {
+                    lineas_hasta_pos++;
+                }
+            }
+            char *inicio = pos;
+            while (inicio > buffer && *(inicio - 1) != '\n')
+            {
+                inicio--;
+            }
+            char *fin = pos;
+            while (*fin != '\0' && *fin != '\n')
+            {
+                fin++;
+            }
+            printf("%s\nlinea: %d \n%.*s\n", ruta, num_linea + lineas_hasta_pos,
+                   (int) (fin - inicio), inicio);
         }
 
-        num_linea++;
+        // Contar líneas solo si hay algún '\n' en el bloque
+        if (memchr(buffer, '\n', n) != NULL)
+        {
+            for (ssize_t i = 0; i < n; i++)
+            {
+                if (buffer[i] == '\n')
+                {
+                    num_linea++;
+                }
+            }
+        }
+
+        size_t max_resto = sizeof(resto) - 1;
+        size_t copiar = (n < (ssize_t) (len_aguja - 1)) ? (size_t) n : (len_aguja - 1);
+        if (copiar > max_resto)
+        {
+            copiar = max_resto;
+        }
+        memcpy(resto, buffer + n - copiar, copiar);
+        resto[copiar] = '\0';
     }
 
-    fclose(f);
+    close(fd);
 }
 
 void buscar_en_archivo(const char* ruta, const char* aguja)
 {
-    FILE* f = fopen(ruta, "r");
-    if (f == NULL)
+    int fd = open(ruta, O_RDONLY);
+    if (fd < 0)
     {
         return;
     }
 
-    char buffer[512];
-    size_t leidos = fread(buffer, 1, sizeof(buffer), f);
-    int no_imprimibles = 0;
-    for (size_t i = 0; i < leidos; i++)
-    {
-        if (!isprint((unsigned char) buffer[i]) && !isspace((unsigned char) buffer[i]))
-        {
-            no_imprimibles++;
-        }
-    }
-
-    if (leidos > 0 && (no_imprimibles * 100 / leidos) > 10)
-    {
-        fclose(f);
-        return;
-    }
-
-    fseek(f, 0, SEEK_SET);
-
-    char linea[4096];
+    char buffer[65536];
+    char resto[64] = {0};
+    ssize_t n;
     int num_linea = 1;
-    while (fgets(linea, sizeof(linea), f) != NULL)
+    size_t len_aguja = strlen(aguja);
+
+    while ((n = read(fd, buffer, sizeof(buffer) - 1)) > 0)
     {
-        if (strstr(linea, aguja) != NULL)
+        size_t len_resto = strlen(resto);
+        if (len_resto > 0 && n + len_resto < sizeof(buffer))
         {
-            printf("%s\nlinea: %d \n%s\n", ruta, num_linea, linea);
+            memmove(buffer + len_resto, buffer, n);
+            memcpy(buffer, resto, len_resto);
+            n += len_resto;
         }
-        num_linea++;
+        buffer[n] = '\0';
+
+        char *pos = strstr(buffer, aguja);
+        if (pos != NULL)
+        {
+            int lineas_hasta_pos = 0;
+            for (char *p = buffer; p < pos; p++)
+            {
+                if (*p == '\n')
+                {
+                    lineas_hasta_pos++;
+                }
+            }
+            char *inicio = pos;
+            while (inicio > buffer && *(inicio - 1) != '\n')
+            {
+                inicio--;
+            }
+            char *fin = pos;
+            while (*fin != '\0' && *fin != '\n')
+            {
+                fin++;
+            }
+            printf("%s\nlinea: %d \n%.*s\n", ruta, num_linea + lineas_hasta_pos,
+                   (int) (fin - inicio), inicio);
+        }
+
+        if (memchr(buffer, '\n', n) != NULL)
+        {
+            for (ssize_t i = 0; i < n; i++)
+            {
+                if (buffer[i] == '\n')
+                {
+                    num_linea++;
+                }
+            }
+        }
+
+        size_t max_resto = sizeof(resto) - 1;
+        size_t copiar = (n < (ssize_t) (len_aguja - 1)) ? (size_t) n : (len_aguja - 1);
+        if (copiar > max_resto)
+        {
+            copiar = max_resto;
+        }
+        memcpy(resto, buffer + n - copiar, copiar);
+        resto[copiar] = '\0';
     }
 
-    fclose(f);
+    close(fd);
 }
 
-void recorrer_directorio(const char* ruta_dir, const char* aguja, bool ignorar_mayusculas)
+void recorrer_directorio(const char* ruta_dir,
+                         const char* aguja,
+                         bool ignorar_mayusculas,
+                         bool incluir_ocultos)
 {
     DIR* dir = opendir(ruta_dir);
     if (dir == NULL)
@@ -90,6 +179,11 @@ void recorrer_directorio(const char* ruta_dir, const char* aguja, bool ignorar_m
             continue;
         }
 
+        if (!incluir_ocultos && entry->d_name[0] == '.')
+        {
+            continue;
+        }
+
         char ruta_completa[1024];
         snprintf(ruta_completa, sizeof(ruta_completa), "%s/%s", ruta_dir, entry->d_name);
 
@@ -98,8 +192,7 @@ void recorrer_directorio(const char* ruta_dir, const char* aguja, bool ignorar_m
         {
             if (S_ISDIR(info.st_mode))
             {
-
-                recorrer_directorio(ruta_completa, aguja, ignorar_mayusculas);
+                recorrer_directorio(ruta_completa, aguja, ignorar_mayusculas, incluir_ocultos);
             }
             else if (S_ISREG(info.st_mode))
             {
@@ -118,22 +211,35 @@ void recorrer_directorio(const char* ruta_dir, const char* aguja, bool ignorar_m
     closedir(dir);
 }
 
-int main(int argc, char * argv[])
+int main(int argc, char *argv[])
 {
     if (argc < 3)
     {
         printf("Uso: pion [directorio] [palabra]\n");
-        printf("     pion -i [directorio] [palabra] (insensible a mayúsculas)\n");
+        printf("     pion -i [directorio] [palabra] (insensible a mayusculas)\n");
+        printf("     pion -A [directorio] [palabra] (incluir directorios ocultos)\n");
         return 1;
     }
 
     bool ignorar_mayusculas = false;
+    bool incluir_ocultos = false;
     int inicio_args = 1;
-
-    if (strcmp(argv[1], "-i") == 0)
+    while (inicio_args < argc && argv[inicio_args][0] == '-')
     {
-        ignorar_mayusculas = true;
-        inicio_args = 2;
+        if (strcmp(argv[inicio_args], "-i") == 0)
+        {
+            ignorar_mayusculas = true;
+        }
+        else if (strcmp(argv[inicio_args], "-A") == 0)
+        {
+            incluir_ocultos = true;
+        }
+        else
+        {
+            printf("Opción desconocida: %s\n", argv[inicio_args]);
+            return 1;
+        }
+        inicio_args++;
     }
 
     if (argc < inicio_args + 2)
@@ -145,7 +251,7 @@ int main(int argc, char * argv[])
     const char* directorio = argv[inicio_args];
     const char* palabra = argv[inicio_args + 1];
 
-    recorrer_directorio(directorio, palabra, ignorar_mayusculas);
+    recorrer_directorio(directorio, palabra, ignorar_mayusculas, incluir_ocultos);
 
     return 0;
 }

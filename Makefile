@@ -49,7 +49,7 @@ quark/data/schemas/gschemas.compiled: quark/data/schemas/julio.github.quark.gsch
 neutron: neutron/src/neutrontui.c | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/neutron $(shell pkg-config --cflags --libs openssl) -lncurses
 
-pion: pion/src/pion.c | $(BINDIR)
+pion: pion/src/pion.c pion/src/pion.h | $(BINDIR)
 	$(CC) $(CFLAGS) $< -o $(BINDIR)/pion
 
 gluon: gluon/src/gluon.c | $(BINDIR)
